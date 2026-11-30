@@ -356,7 +356,7 @@ object PostRenderer {
             val maxDim = max(outW, outH)
             for (decor in layout.decor) {
                 if (decor.layer == DecorLayer.BEHIND_PHOTO) {
-                    drawDecor(context, canvas, doc, layout, decor, tones, w, h, unit, maxDim)
+                    drawDecor(context, canvas, doc, layout, decor, tones, w, h, unit, maxDim, brand)
                 }
             }
 
@@ -387,9 +387,12 @@ object PostRenderer {
                     decor.shape != DecorShape.ORBITAL_HALO &&
                     decor.shape != DecorShape.KINETIC_RIBBON_WEAVE &&
                     decor.shape != DecorShape.DUOTONE_GEL_BEAM &&
-                    decor.shape != DecorShape.TORN_ZINE_COLLAGE
+                    decor.shape != DecorShape.TORN_ZINE_COLLAGE &&
+                    decor.shape != DecorShape.LIQUID_CHROME_SWISS &&
+                    decor.shape != DecorShape.CHIAROSCURO_RIM_REVEAL &&
+                    decor.shape != DecorShape.CENSORED_REDACTION_UV
                 ) {
-                    drawDecor(context, canvas, doc, layout, decor, tones, w, h, unit, maxDim)
+                    drawDecor(context, canvas, doc, layout, decor, tones, w, h, unit, maxDim, brand)
                 }
             }
 
@@ -412,40 +415,58 @@ object PostRenderer {
             } else {
                 val hasCutout = !doc.cutoutUri.isNullOrBlank() || layout.cutoutShowDefault || layout.cutout != null
                 val hasLaptopFront = layout.decor.any { it.layer == DecorLayer.FRONT_OF_PHOTO && it.shape == DecorShape.LAPTOP_16_9 }
-                val hasRisingMistFront = layout.decor.any { it.layer == DecorLayer.FRONT_OF_PHOTO && it.shape == DecorShape.RISING_MIST }
+                val hasChromeFront = layout.decor.any { it.layer == DecorLayer.FRONT_OF_PHOTO && it.shape == DecorShape.LIQUID_CHROME_SWISS }
+                val hasRisingMistFront = layout.decor.any {
+                    it.layer == DecorLayer.FRONT_OF_PHOTO &&
+                        (it.shape == DecorShape.RISING_MIST || it.shape == DecorShape.CHIAROSCURO_RIM_REVEAL)
+                }
+                val hasRedactionFront = layout.decor.any {
+                    it.layer == DecorLayer.FRONT_OF_PHOTO && it.shape == DecorShape.CENSORED_REDACTION_UV
+                }
                 val hasObsidianMirror = layout.decor.any { it.shape == DecorShape.OBSIDIAN_MIRROR_STAGE }
                 val hasOrbitalHaloFront = layout.decor.any { it.layer == DecorLayer.FRONT_OF_PHOTO && it.shape == DecorShape.ORBITAL_HALO }
                 val hasKineticRibbonFront = layout.decor.any { it.layer == DecorLayer.FRONT_OF_PHOTO && it.shape == DecorShape.KINETIC_RIBBON_WEAVE }
                 val hasDuotoneGel = layout.decor.any { it.shape == DecorShape.DUOTONE_GEL_BEAM }
                 val hasTornZineFront = layout.decor.any { it.layer == DecorLayer.FRONT_OF_PHOTO && it.shape == DecorShape.TORN_ZINE_COLLAGE }
                 val keepWordInFront = layout.decor.any {
-                    it.shape == DecorShape.TORN_ZINE_COLLAGE || it.shape == DecorShape.ARCHITECTURAL_BLUEPRINT
+                    it.shape == DecorShape.TORN_ZINE_COLLAGE ||
+                        it.shape == DecorShape.BRUTALIST_RISO_ZINE ||
+                        it.shape == DecorShape.ARCHITECTURAL_BLUEPRINT
                 }
                 val behindSet = if (doc.textBehind.isNotEmpty()) {
                     doc.textBehind
-                } else if (!keepWordInFront && (layout.cutoutShowDefault || layout.cutout != null || hasLaptopFront)) {
+                } else if (!keepWordInFront && (layout.cutoutShowDefault || layout.cutout != null || hasLaptopFront || hasChromeFront)) {
                     setOf(PostSlots.WORD, PostSlots.LETTER)
                 } else {
                     emptySet()
                 }
-                val behindBoxes = if (hasCutout || hasLaptopFront) {
+                val behindBoxes = if (hasCutout || hasLaptopFront || hasChromeFront) {
                     layout.slots.filter { it.slot in behindSet }
                 } else {
                     emptyList()
                 }
-                val frontBoxes = if (hasCutout || hasLaptopFront) {
+                val frontBoxes = if (hasCutout || hasLaptopFront || hasChromeFront) {
                     layout.slots.filter { it.slot !in behindSet }
                 } else {
                     layout.slots
                 }
 
-                // Back typography pass (behind cutout and/or 16:9 laptop lid)
+                // Back typography pass (behind cutout, 16:9 laptop lid, or 3D liquid chrome crest)
                 drawSlotPass(context, canvas, bitmap, doc, layout, behindBoxes, tones, fillSourceBitmap, w, h, unit, overflow, slotDrawCounts)
 
                 // Precision 16:9 laptop renders cleanly in front of architectural background word
                 if (hasLaptopFront) {
                     for (decor in layout.decor) {
                         if (decor.layer == DecorLayer.FRONT_OF_PHOTO && decor.shape == DecorShape.LAPTOP_16_9) {
+                            drawDecor(context, canvas, doc, layout, decor, tones, w, h, unit, maxDim)
+                        }
+                    }
+                }
+
+                // 3D Liquid Chrome S-curve crest weaves IN FRONT of the background WORD and BEHIND the foreground HEADLINE
+                if (hasChromeFront) {
+                    for (decor in layout.decor) {
+                        if (decor.layer == DecorLayer.FRONT_OF_PHOTO && decor.shape == DecorShape.LIQUID_CHROME_SWISS) {
                             drawDecor(context, canvas, doc, layout, decor, tones, w, h, unit, maxDim)
                         }
                     }
@@ -470,10 +491,12 @@ object PostRenderer {
                     drawCutout(context, canvas, doc, layout, tones, w, h, maxDim)
                 }
 
-                // Rising mist rises smoothly over both the photo and the lower base of any cutout, while staying behind foreground copy
+                // Rising mist / Chiaroscuro shadow veil rises smoothly over both the photo and the lower base of any cutout, while staying behind foreground copy
                 if (hasRisingMistFront) {
                     for (decor in layout.decor) {
-                        if (decor.layer == DecorLayer.FRONT_OF_PHOTO && decor.shape == DecorShape.RISING_MIST) {
+                        if (decor.layer == DecorLayer.FRONT_OF_PHOTO &&
+                            (decor.shape == DecorShape.RISING_MIST || decor.shape == DecorShape.CHIAROSCURO_RIM_REVEAL)
+                        ) {
                             drawDecor(context, canvas, doc, layout, decor, tones, w, h, unit, maxDim)
                         }
                     }
@@ -543,6 +566,15 @@ object PostRenderer {
                 // Front typography pass
                 drawSlotPass(context, canvas, bitmap, doc, layout, frontBoxes, tones, fillSourceBitmap, w, h, unit, overflow, slotDrawCounts)
 
+                // Physical torn gaffer redaction tape peeling over the top "Myth" word in Censored Redaction Tape & UV Ink
+                if (hasRedactionFront) {
+                    for (decor in layout.decor) {
+                        if (decor.layer == DecorLayer.FRONT_OF_PHOTO && decor.shape == DecorShape.CENSORED_REDACTION_UV) {
+                            drawDecor(context, canvas, doc, layout, decor, tones, w, h, unit, maxDim)
+                        }
+                    }
+                }
+
                 // Duotone Studio Gel Beam: true dual-gel color-inverting typography clip pass inside the hard light shaft
                 if (hasDuotoneGel) {
                     val invertSlots = frontBoxes.filter { it.slot == PostSlots.NUMBER || it.slot == PostSlots.HEADLINE }
@@ -590,7 +622,7 @@ object PostRenderer {
                 if (doc.showLogo) {
                     drawLogo(context, canvas, bitmap, doc, brand, layout, tones, w, h)
                 }
-                if (doc.showFooter && layout.social == null) {
+                if (doc.showFooter && layout.social == null && !layout.decor.any { it.shape == DecorShape.SPATIAL_GLASS_ORBIT }) {
                     drawFooter(context, canvas, bitmap, doc, brand, layout, tones, w, h, unit)
                 }
             }
@@ -814,7 +846,8 @@ object PostRenderer {
         w: Int,
         h: Int,
         unit: Float,
-        maxDim: Int
+        maxDim: Int,
+        brand: PostBrand = PostBrand()
     ) {
         val panelFactor = if (decor.panel) doc.panelOpacity.coerceIn(0, 100) / 100f else 1f
         val alpha = (decor.alpha.coerceIn(0, 255) * panelFactor).roundToInt().coerceIn(0, 255)
@@ -1290,6 +1323,306 @@ object PostRenderer {
                     isLightBase = layout.base == PostBase.LIGHT,
                     w = w.toFloat(),
                     h = h.toFloat(),
+                    unit = unit
+                )
+            }
+            DecorShape.ANAMORPHIC_ROOM_CORNER -> {
+                val p1 = PostImageCache.get(context, doc.photoUri, maxDim)
+                    ?: PostImageCache.get(context, doc.backgroundPhotoUri, maxDim)
+                PostEditorialKitBatch4.drawAnamorphicRoomCorner(
+                    canvas = canvas,
+                    rect = rect,
+                    doc = doc,
+                    primaryPhoto = p1,
+                    accentColor = tones.accent,
+                    secondaryColor = tones.secondary,
+                    glowColor = tones.glow,
+                    lightColor = tones.light,
+                    darkColor = tones.dark,
+                    deepColor = tones.deep,
+                    isLightBase = layout.base == PostBase.LIGHT,
+                    unit = unit
+                )
+            }
+            DecorShape.SPLIT_XRAY_LOUPE -> {
+                val p1 = PostImageCache.get(context, doc.photoUri, maxDim)
+                    ?: PostImageCache.get(context, doc.backgroundPhotoUri, maxDim)
+                val p2 = PostImageCache.get(context, doc.secondaryPhotoUri, maxDim)
+                PostEditorialKitBatch4.drawSplitXrayLoupe(
+                    canvas = canvas,
+                    rect = rect,
+                    doc = doc,
+                    primaryPhoto = p1,
+                    secondaryPhoto = p2,
+                    accentColor = tones.accent,
+                    secondaryColor = tones.secondary,
+                    glowColor = tones.glow,
+                    lightColor = tones.light,
+                    darkColor = tones.dark,
+                    deepColor = tones.deep,
+                    isLightBase = layout.base == PostBase.LIGHT,
+                    unit = unit
+                )
+            }
+            DecorShape.LIQUID_CHROME_SWISS -> {
+                val p1 = PostImageCache.get(context, doc.photoUri, maxDim)
+                    ?: PostImageCache.get(context, doc.backgroundPhotoUri, maxDim)
+                PostEditorialKitBatch4.drawLiquidChromeSwiss(
+                    canvas = canvas,
+                    rect = rect,
+                    doc = doc,
+                    primaryPhoto = p1,
+                    accentColor = tones.accent,
+                    secondaryColor = tones.secondary,
+                    glowColor = tones.glow,
+                    lightColor = tones.light,
+                    darkColor = tones.dark,
+                    deepColor = tones.deep,
+                    isLightBase = layout.base == PostBase.LIGHT,
+                    isFrontPass = decor.layer == DecorLayer.FRONT_OF_PHOTO,
+                    w = w.toFloat(),
+                    h = h.toFloat(),
+                    unit = unit
+                )
+            }
+            DecorShape.ISOMETRIC_MUSEUM_PLINTHS -> {
+                val p1 = PostImageCache.get(context, doc.photoUri, maxDim)
+                    ?: PostImageCache.get(context, doc.backgroundPhotoUri, maxDim)
+                PostEditorialKitBatch4.drawIsometricMuseumPlinths(
+                    canvas = canvas,
+                    rect = rect,
+                    doc = doc,
+                    primaryPhoto = p1,
+                    accentColor = tones.accent,
+                    secondaryColor = tones.secondary,
+                    glowColor = tones.glow,
+                    lightColor = tones.light,
+                    darkColor = tones.dark,
+                    deepColor = tones.deep,
+                    isLightBase = layout.base == PostBase.LIGHT,
+                    unit = unit
+                )
+            }
+            DecorShape.ANALOG_CONTACT_WAX -> {
+                val p1 = PostImageCache.get(context, doc.photoUri, maxDim)
+                    ?: PostImageCache.get(context, doc.backgroundPhotoUri, maxDim)
+                val p2 = PostImageCache.get(context, doc.secondaryPhotoUri, maxDim)
+                val p3 = PostImageCache.get(context, doc.tertiaryPhotoUri, maxDim)
+                PostEditorialKitBatch4.drawAnalogContactWax(
+                    canvas = canvas,
+                    rect = rect,
+                    doc = doc,
+                    photos = listOf(p1, p2, p3),
+                    accentColor = tones.accent,
+                    secondaryColor = tones.secondary,
+                    glowColor = tones.glow,
+                    lightColor = tones.light,
+                    darkColor = tones.dark,
+                    deepColor = tones.deep,
+                    isLightBase = layout.base == PostBase.LIGHT,
+                    unit = unit
+                )
+            }
+            DecorShape.OFFSET_SLICE_SHUTTER -> {
+                val p1 = PostImageCache.get(context, doc.photoUri, maxDim)
+                    ?: PostImageCache.get(context, doc.backgroundPhotoUri, maxDim)
+                PostEditorialKitBatch5.drawOffsetSliceShutter(
+                    canvas = canvas,
+                    rect = rect,
+                    doc = doc,
+                    primaryPhoto = p1,
+                    accentColor = tones.accent,
+                    secondaryColor = tones.secondary,
+                    glowColor = tones.glow,
+                    lightColor = tones.light,
+                    darkColor = tones.dark,
+                    deepColor = tones.deep,
+                    isLightBase = layout.base == PostBase.LIGHT,
+                    unit = unit
+                )
+            }
+            DecorShape.CHIAROSCURO_RIM_REVEAL -> {
+                val p1 = PostImageCache.get(context, doc.photoUri, maxDim)
+                    ?: PostImageCache.get(context, doc.backgroundPhotoUri, maxDim)
+                PostEditorialKitBatch5.drawChiaroscuroRimReveal(
+                    canvas = canvas,
+                    rect = rect,
+                    doc = doc,
+                    primaryPhoto = p1,
+                    accentColor = tones.accent,
+                    secondaryColor = tones.secondary,
+                    glowColor = tones.glow,
+                    lightColor = tones.light,
+                    darkColor = tones.dark,
+                    deepColor = tones.deep,
+                    isLightBase = layout.base == PostBase.LIGHT,
+                    isFrontPass = decor.layer == DecorLayer.FRONT_OF_PHOTO,
+                    w = w.toFloat(),
+                    h = h.toFloat(),
+                    unit = unit
+                )
+            }
+            DecorShape.CHROMATIC_LENTICULAR_LOUVERS -> {
+                val p1 = PostImageCache.get(context, doc.photoUri, maxDim)
+                    ?: PostImageCache.get(context, doc.backgroundPhotoUri, maxDim)
+                PostEditorialKitBatch5.drawChromaticLenticularLouvers(
+                    canvas = canvas,
+                    rect = rect,
+                    doc = doc,
+                    primaryPhoto = p1,
+                    accentColor = tones.accent,
+                    secondaryColor = tones.secondary,
+                    glowColor = tones.glow,
+                    lightColor = tones.light,
+                    darkColor = tones.dark,
+                    deepColor = tones.deep,
+                    isLightBase = layout.base == PostBase.LIGHT,
+                    unit = unit
+                )
+            }
+            DecorShape.BRUTALIST_RISO_ZINE -> {
+                val p1 = PostImageCache.get(context, doc.photoUri, maxDim)
+                    ?: PostImageCache.get(context, doc.backgroundPhotoUri, maxDim)
+                PostEditorialKitBatch5.drawBrutalistRisoZine(
+                    canvas = canvas,
+                    rect = rect,
+                    doc = doc,
+                    primaryPhoto = p1,
+                    accentColor = tones.accent,
+                    secondaryColor = tones.secondary,
+                    glowColor = tones.glow,
+                    lightColor = tones.light,
+                    darkColor = tones.dark,
+                    deepColor = tones.deep,
+                    paperColor = tones.paper,
+                    isLightBase = layout.base == PostBase.LIGHT,
+                    unit = unit
+                )
+            }
+            DecorShape.CENSORED_REDACTION_UV -> {
+                PostEditorialKitBatch5.drawCensoredRedactionUv(
+                    canvas = canvas,
+                    rect = rect,
+                    doc = doc,
+                    accentColor = tones.accent,
+                    secondaryColor = tones.secondary,
+                    glowColor = tones.glow,
+                    lightColor = tones.light,
+                    darkColor = tones.dark,
+                    deepColor = tones.deep,
+                    isLightBase = layout.base == PostBase.LIGHT,
+                    isFrontPass = decor.layer == DecorLayer.FRONT_OF_PHOTO,
+                    unit = unit
+                )
+            }
+            DecorShape.ACCORDION_VINYL_STACK -> {
+                val p1 = PostImageCache.get(context, doc.photoUri, maxDim)
+                    ?: PostImageCache.get(context, doc.backgroundPhotoUri, maxDim)
+                val p2 = PostImageCache.get(context, doc.secondaryPhotoUri, maxDim)
+                val p3 = PostImageCache.get(context, doc.tertiaryPhotoUri, maxDim)
+                PostEditorialKitBatch6.drawAccordionVinylStack(
+                    canvas = canvas,
+                    rect = rect,
+                    doc = doc,
+                    photos = listOf(p1, p2, p3),
+                    accentColor = tones.accent,
+                    secondaryColor = tones.secondary,
+                    glowColor = tones.glow,
+                    lightColor = tones.light,
+                    darkColor = tones.dark,
+                    deepColor = tones.deep,
+                    isLightBase = layout.base == PostBase.LIGHT,
+                    unit = unit
+                )
+            }
+            DecorShape.HOLOGRAPHIC_VIP_PASS -> {
+                val p1 = PostImageCache.get(context, doc.photoUri, maxDim)
+                    ?: PostImageCache.get(context, doc.backgroundPhotoUri, maxDim)
+                val p2 = PostImageCache.get(context, doc.secondaryPhotoUri, maxDim)
+                PostEditorialKitBatch6.drawHolographicVipPass(
+                    canvas = canvas,
+                    rect = rect,
+                    doc = doc,
+                    primaryPhoto = p1,
+                    secondaryPhoto = p2,
+                    accentColor = tones.accent,
+                    secondaryColor = tones.secondary,
+                    glowColor = tones.glow,
+                    lightColor = tones.light,
+                    darkColor = tones.dark,
+                    deepColor = tones.deep,
+                    isLightBase = layout.base == PostBase.LIGHT,
+                    unit = unit
+                )
+            }
+            DecorShape.ISOMETRIC_SPIRAL_MONOGRAPH -> {
+                val p1 = PostImageCache.get(context, doc.photoUri, maxDim)
+                    ?: PostImageCache.get(context, doc.backgroundPhotoUri, maxDim)
+                PostEditorialKitBatch6.drawIsometricSpiralMonograph(
+                    canvas = canvas,
+                    rect = rect,
+                    doc = doc,
+                    primaryPhoto = p1,
+                    accentColor = tones.accent,
+                    secondaryColor = tones.secondary,
+                    glowColor = tones.glow,
+                    lightColor = tones.light,
+                    darkColor = tones.dark,
+                    deepColor = tones.deep,
+                    isLightBase = layout.base == PostBase.LIGHT,
+                    unit = unit
+                )
+            }
+            DecorShape.SPATIAL_GLASS_ORBIT -> {
+                PostEditorialKitBatch6.drawSpatialGlassOrbit(
+                    context = context,
+                    canvas = canvas,
+                    rect = rect,
+                    doc = doc,
+                    brand = brand,
+                    accentColor = tones.accent,
+                    secondaryColor = tones.secondary,
+                    glowColor = tones.glow,
+                    lightColor = tones.light,
+                    darkColor = tones.dark,
+                    deepColor = tones.deep,
+                    isLightBase = layout.base == PostBase.LIGHT,
+                    unit = unit
+                )
+            }
+            DecorShape.SOLARI_SPLIT_FLAP_BOARD -> {
+                PostEditorialKitBatch6.drawSolariSplitFlapBoard(
+                    context = context,
+                    canvas = canvas,
+                    rect = rect,
+                    doc = doc,
+                    accentColor = tones.accent,
+                    secondaryColor = tones.secondary,
+                    glowColor = tones.glow,
+                    lightColor = tones.light,
+                    darkColor = tones.dark,
+                    deepColor = tones.deep,
+                    isLightBase = layout.base == PostBase.LIGHT,
+                    unit = unit
+                )
+            }
+            DecorShape.COLLECTOR_SLIPCASE_FOIL -> {
+                val p1 = PostImageCache.get(context, doc.photoUri, maxDim)
+                    ?: PostImageCache.get(context, doc.backgroundPhotoUri, maxDim)
+                val p2 = PostImageCache.get(context, doc.secondaryPhotoUri, maxDim)
+                val p3 = PostImageCache.get(context, doc.tertiaryPhotoUri, maxDim)
+                PostEditorialKitBatch6.drawCollectorSlipcaseFoil(
+                    canvas = canvas,
+                    rect = rect,
+                    doc = doc,
+                    photos = listOf(p1, p2, p3),
+                    accentColor = tones.accent,
+                    secondaryColor = tones.secondary,
+                    glowColor = tones.glow,
+                    lightColor = tones.light,
+                    darkColor = tones.dark,
+                    deepColor = tones.deep,
+                    isLightBase = layout.base == PostBase.LIGHT,
                     unit = unit
                 )
             }

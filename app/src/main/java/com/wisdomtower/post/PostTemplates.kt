@@ -152,7 +152,23 @@ enum class DecorShape {
     PERSPECTIVE_RUNWAY,
     KINETIC_SLICED_LOUVERS,
     CONTACT_SHEET_FILM,
-    ECLIPSE_HALO_STAGE
+    ECLIPSE_HALO_STAGE,
+    ANAMORPHIC_ROOM_CORNER,
+    SPLIT_XRAY_LOUPE,
+    LIQUID_CHROME_SWISS,
+    ISOMETRIC_MUSEUM_PLINTHS,
+    ANALOG_CONTACT_WAX,
+    OFFSET_SLICE_SHUTTER,
+    CHIAROSCURO_RIM_REVEAL,
+    CHROMATIC_LENTICULAR_LOUVERS,
+    BRUTALIST_RISO_ZINE,
+    CENSORED_REDACTION_UV,
+    ACCORDION_VINYL_STACK,
+    HOLOGRAPHIC_VIP_PASS,
+    ISOMETRIC_SPIRAL_MONOGRAPH,
+    SPATIAL_GLASS_ORBIT,
+    SOLARI_SPLIT_FLAP_BOARD,
+    COLLECTOR_SLIPCASE_FOIL
 }
 
 enum class DecorLayer {
@@ -419,11 +435,28 @@ class PostTemplateSpec(
                     }
                 } ?: 0
             val editorialPhotoCount = when {
-                l.decor.any { it.shape == DecorShape.CONTACT_SHEET_FILM } -> 3
+                l.decor.any {
+                    it.shape == DecorShape.CONTACT_SHEET_FILM ||
+                        it.shape == DecorShape.ANALOG_CONTACT_WAX ||
+                        it.shape == DecorShape.ACCORDION_VINYL_STACK ||
+                        it.shape == DecorShape.COLLECTOR_SLIPCASE_FOIL
+                } -> 3
+                l.decor.any {
+                    it.shape == DecorShape.SPLIT_XRAY_LOUPE ||
+                        it.shape == DecorShape.HOLOGRAPHIC_VIP_PASS
+                } -> 2
                 l.decor.any {
                     it.shape == DecorShape.PHONE ||
                         it.shape == DecorShape.LAPTOP_16_9 ||
-                        it.shape == DecorShape.KINETIC_SLICED_LOUVERS
+                        it.shape == DecorShape.KINETIC_SLICED_LOUVERS ||
+                        it.shape == DecorShape.ANAMORPHIC_ROOM_CORNER ||
+                        it.shape == DecorShape.LIQUID_CHROME_SWISS ||
+                        it.shape == DecorShape.ISOMETRIC_MUSEUM_PLINTHS ||
+                        it.shape == DecorShape.OFFSET_SLICE_SHUTTER ||
+                        it.shape == DecorShape.CHIAROSCURO_RIM_REVEAL ||
+                        it.shape == DecorShape.CHROMATIC_LENTICULAR_LOUVERS ||
+                        it.shape == DecorShape.BRUTALIST_RISO_ZINE ||
+                        it.shape == DecorShape.ISOMETRIC_SPIRAL_MONOGRAPH
                 } -> 1
                 else -> 0
             }

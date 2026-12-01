@@ -236,8 +236,8 @@ object PostComposeKit {
     fun resolveLogoAnchor(doc: PostDoc, brand: PostBrand, layout: TemplateLayout): LogoAnchor {
         if (!doc.showLogo) return LogoAnchor.NONE
         if (doc.logoAnchor != LogoAnchor.AUTO) return doc.logoAnchor
-        if (brand.logoAnchor != LogoAnchor.AUTO) return brand.logoAnchor
         if (doc.templateId.startsWith("study-")) return LogoAnchor.BOTTOM_RIGHT
+        if (brand.logoAnchor != LogoAnchor.AUTO) return brand.logoAnchor
         return layout.logoAnchor
     }
 
@@ -254,7 +254,8 @@ object PostComposeKit {
         val unit = min(w, h)
         val anchor = resolveLogoAnchor(doc, brand, layout)
         val style = resolveLogoStyle(doc, brand)
-        val baseScale = (brand.logoScale * doc.logoSize).coerceIn(0.45f, 2.6f)
+        val isStudy = doc.templateId.startsWith("study-")
+        val baseScale = (brand.logoScale * doc.logoSize * (if (isStudy) 0.82f else 1f)).coerceIn(0.42f, 2.6f)
         val markSize = when (anchor) {
             LogoAnchor.LARGE_WATERMARK -> unit * 0.42f * baseScale
             LogoAnchor.CORNER_WATERMARK -> unit * 0.095f * baseScale
@@ -273,12 +274,14 @@ object PostComposeKit {
             else -> markSize
         }
 
-        val isStorySafe = doc.size == PostSize.STORY && brand.footerPosition == FooterPosition.SAFE
-        val padX = w * 0.055f
-        val padTop = if (isStorySafe) h * 0.075f else h * 0.048f
-        val footerBaseY = if (isStorySafe) h * 0.82f else h * 0.945f
+        val isStorySafe = doc.size == PostSize.STORY && brand.footerPosition == FooterPosition.SAFE && !isStudy
+        val padX = if (isStudy) w * 0.032f else w * 0.055f
+        val padTop = if (isStorySafe) h * 0.075f else if (isStudy) h * 0.035f else h * 0.048f
+        val footerBaseY = if (isStorySafe) h * 0.82f else if (isStudy) h * 0.964f else h * 0.945f
         val footerReserve = if (isStorySafe) {
             h - footerBaseY + (if (doc.showFooter && anchor != LogoAnchor.INLINE_FOOTER) h * 0.042f else h * 0.015f)
+        } else if (isStudy) {
+            if (doc.showFooter && anchor != LogoAnchor.INLINE_FOOTER) h * 0.052f else h * 0.024f
         } else {
             if (doc.showFooter && anchor != LogoAnchor.INLINE_FOOTER) h * 0.068f else h * 0.038f
         }

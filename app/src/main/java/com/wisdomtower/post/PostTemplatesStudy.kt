@@ -1,18 +1,22 @@
 package com.wisdomtower.post
 
 /**
- * Chapter summaries (family CHAPTER_FAMILY): six notebook-paper study sheets, docs/CHAPTER_SUMMARIES_PLAN.md.
- * The paper (30 ruled lines and the red margin) is the only decoration. All the text, headings, tables and boxes are laid on the
- * rules by PostStudyGrid.kt, so the slot boxes below only say WHICH words a variant has, not where they go.
+ * Chapter summaries (family CHAPTER_FAMILY): six distinct, edge-to-edge physical study sheets (docs/CHAPTER_SUMMARIES_PLAN.md).
  *
- * Every variant declares EVERY text box (stPaperLayout adds the ones a variant does not use itself, after its own). The grid engine
- * ignores box positions and draws whatever words exist, so switching variants never hides content (docs/MATH_AND_TEMPLATES_PLAN.md).
+ * Each variant represents a different physical stationery & paper architecture rendered edge-to-edge by PostStudyGrid.kt:
+ *   1. study-cover     — Left Twisted Twin-Wire Spiral Notebook (warm archival cream paper, 18 metallic twin-loop wire rings, double red margin, highlighter banner)
+ *   2. study-list      — Top-Wire Canary Legal Pad (canary yellow legal stock, crimson leatherette stitched head-strip + top spiral wire, pill-badged numbers)
+ *   3. study-define    — Cornell 5mm Engineering Graph Grid (cool technical cyan 2D coordinate grid, tinted Cornell cue column, 3-ring binder holes & chrome rings)
+ *   4. study-checklist — Sage Exam Clipboard Sheet (botanical mint-sage paper, alternating zebra rows, top metallic clipboard clamp + corner washi tape, tactile checkboxes)
+ *   5. study-table     — Stitched Kraft Data Ledger (warm sand/manila ledger paper, top saddle-stitched cloth binding tape + brass grommets, multi-column ledger rules)
+ *   6. study-mnemonic  — Twin-Ring Dot-Matrix Flip Card (lavender dot-grid + ruled hybrid pad, grouped top Wire-O twin-ring binding, 3D acronym keycap tiles)
+ *
+ * Every variant declares every text slot (stPaperLayout appends any undeclared slots) and sets safeFit = false so the paper fills
+ * 100% of the canvas edge-to-edge across 4:3, 9:16, and 16:9 for maximum dense-text efficiency.
  */
 
-/** The family name. The editor's template strip shows only this family for a chapter-summaries draft, and never shows it for a poster draft. */
 internal const val CHAPTER_FAMILY = "Chapter summaries"
 
-private const val STU = 1080f
 private val ST_BACKDROP = Backdrop(PostTone.PAPER, PostTone.PAPER, 90f)
 
 private fun <T> PostSize.stPick(wide: T, story: T): T = if (this == PostSize.STORY) story else wide
@@ -21,223 +25,319 @@ private fun stTemplate(
     id: String,
     name: String,
     samples: Map<String, String>,
+    looks: List<TemplateLook>,
     build: (PostSize) -> TemplateLayout
-) = PostTemplateSpec(id, name, CHAPTER_FAMILY, samples, null) { size -> build(size).copy(clean = true) }
-
-private fun stText(
-    slot: String, x: Float, y: Float, w: Float, h: Float, size: Float, font: PostFont, tone: PostTone,
-    centered: Boolean = false, caps: Boolean = false
-) = SlotBox(slot, x, y, w, h, when (slot) {
-    PostSlots.HEADLINE -> minOf(size, .044f)
-    PostSlots.EYEBROW -> minOf(size, .024f)
-    PostSlots.NUMBER -> minOf(size, .068f)
-    PostSlots.BODY -> minOf(size, .030f)
-    PostSlots.BUTTON -> minOf(size, .025f)
-    else -> size
-}, font, tone, centered, caps)
-
-private fun stList(
-    slot: String, x: Float, y: Float, w: Float, h: Float, size: Float, font: PostFont, tone: PostTone, style: ListStyle
-) = SlotBox(slot, x, y, w, h, minOf(size, .030f), font, tone, false, false, style)
-
-private fun stRule(size: PostSize, x: Float, y: Float, w: Float, tone: PostTone, thickPx: Float = 2.5f, alpha: Int = 160) =
-    DecorBox(DecorShape.RECT, x, y, w, thickPx / size.height, tone, alpha)
-
-private fun stPaper(size: PostSize, marginX: Float = .02f): List<DecorBox> {
-    // Exactly 36 evenly spaced notebook rules, spanning 95% of the paper.
-    // The red margin is inset only 4%; ruling reaches nearly edge-to-edge.
-    val rules = mutableListOf<DecorBox>()
-    val first = .025f
-    val last = .975f
-    val step = (last - first) / 35f
-    repeat(36) { index ->
-        val y = first + index * step
-        rules += stRule(size, .01f, y, .98f, PostTone.BLUE, 1.8f, 85)
-    }
-    rules += DecorBox(DecorShape.RECT, marginX, .025f, 2.0f / size.width, .95f, PostTone.RED, 150)
-    return rules
+) = PostTemplateSpec(
+    id = id,
+    name = name,
+    family = CHAPTER_FAMILY,
+    samples = samples,
+    look = looks.firstOrNull(),
+    looks = looks
+) { size ->
+    build(size).copy(clean = true, safeFit = false)
 }
 
-private fun stInkUnderline(size: PostSize, x: Float, y: Float, w: Float, tone: PostTone = PostTone.RED) =
-    stRule(size, x, y, w, tone, 5f, 235)
-
-/**
- * The order in which the boxes a variant does not declare itself are added. LIST comes first so that, when a batch is pasted as plain
- * lines, every extra line lands in the list.
- */
-private val ST_SLOT_ORDER = listOf(
-    PostSlots.EYEBROW, PostSlots.HEADLINE, PostSlots.LIST, PostSlots.BODY, PostSlots.BUTTON, PostSlots.NUMBER
+private fun stText(
+    slot: String,
+    x: Float,
+    y: Float,
+    w: Float,
+    h: Float,
+    size: Float,
+    font: PostFont,
+    tone: PostTone,
+    centered: Boolean = false,
+    caps: Boolean = false
+) = SlotBox(
+    slot = slot,
+    x = x,
+    y = y,
+    w = w,
+    h = h,
+    size = when (slot) {
+        PostSlots.HEADLINE -> maxOf(size, 0.055f)
+        PostSlots.EYEBROW -> maxOf(size, 0.026f)
+        PostSlots.NUMBER -> maxOf(size, 0.072f)
+        PostSlots.BODY -> maxOf(size, 0.034f)
+        PostSlots.BUTTON -> maxOf(size, 0.026f)
+        else -> maxOf(size, 0.034f)
+    },
+    font = font,
+    tone = tone,
+    centered = centered,
+    caps = caps
 )
 
-/** A box for a text slot the variant does not use itself. Its position and size are never read by PostStudyGrid. */
+private fun stList(
+    slot: String,
+    x: Float,
+    y: Float,
+    w: Float,
+    h: Float,
+    size: Float,
+    font: PostFont,
+    tone: PostTone,
+    style: ListStyle
+) = SlotBox(
+    slot = slot,
+    x = x,
+    y = y,
+    w = w,
+    h = h,
+    size = maxOf(size, 0.034f),
+    font = font,
+    tone = tone,
+    centered = false,
+    caps = false,
+    list = style
+)
+
+/**
+ * The order in which undeclared slots are appended so switching between the 6 paper designs never hides or drops content.
+ */
+private val ST_SLOT_ORDER = listOf(
+    PostSlots.EYEBROW,
+    PostSlots.HEADLINE,
+    PostSlots.LIST,
+    PostSlots.BODY,
+    PostSlots.BUTTON,
+    PostSlots.NUMBER
+)
+
 private fun stSpareSlot(slot: String): SlotBox =
     if (slot == PostSlots.LIST) {
-        stList(slot, .035f, .30f, .96f, .50f, .035f, PostFont.REGULAR, PostTone.TEXT, ListStyle.NONE)
+        stList(slot, .045f, .30f, .93f, .55f, .035f, PostFont.REGULAR, PostTone.TEXT, ListStyle.NONE)
     } else {
-        stText(slot, .035f, .30f, .96f, .10f, .035f, PostFont.REGULAR, PostTone.TEXT)
+        stText(slot, .045f, .30f, .93f, .10f, .035f, PostFont.REGULAR, PostTone.TEXT)
     }
 
 /**
- * The paper only. The decor list the variants still pass is ignored on purpose: those underlines and rules sat at fixed heights
- * and would now cut through the text that PostStudyGrid lays on the rules (it draws its own underlines, tables and boxes).
- * Text boxes the variant does not declare are appended, so the six variants all accept the same words.
+ * Edge-to-edge study layout (`safeFit = false`).
+ * Paper stock, ruling/grid lines, margins, and 3D binding hardware are drawn directly by PostStudyGrid so every line,
+ * grid cell, checkbox, and header aligns with sub-pixel accuracy to the 36 ruled lines.
  */
-private fun stPaperLayout(size: PostSize, @Suppress("UNUSED_PARAMETER") decor: List<DecorBox>, slots: List<SlotBox>): TemplateLayout {
+private fun stPaperLayout(
+    @Suppress("UNUSED_PARAMETER") size: PostSize,
+    slots: List<SlotBox>
+): TemplateLayout {
     val spare = ST_SLOT_ORDER.filter { name -> slots.none { it.slot == name } }.map { stSpareSlot(it) }
     return TemplateLayout(
         base = PostBase.LIGHT,
-        decor = stPaper(size),
+        decor = emptyList(),
         slots = slots + spare,
         footerLight = false,
         backdrop = ST_BACKDROP,
-        logoAnchor = LogoAnchor.BOTTOM_RIGHT
+        logoAnchor = LogoAnchor.BOTTOM_RIGHT,
+        safeFit = false
     )
 }
 
 internal val StudyTemplates: List<PostTemplateSpec> = listOf(
-    stTemplate("study-cover", "Notebook cover", mapOf(
-        PostSlots.EYEBROW to "GRADE 9 • GEOGRAPHY",
-        PostSlots.HEADLINE to "Climate of Ethiopia",
-        PostSlots.BODY to "Short notes • Save and revise",
-        PostSlots.BUTTON to "CHAPTER 2  —  QUICK REVISION"
-    ), ::stCoverLayout),
+    stTemplate(
+        id = "study-cover",
+        name = "Spiral ring notebook",
+        samples = mapOf(
+            PostSlots.EYEBROW to "GRADE 9 • GEOGRAPHY",
+            PostSlots.HEADLINE to "Climate of Ethiopia",
+            PostSlots.BODY to "Key drivers of temperature & rainfall across the horn of Africa:",
+            PostSlots.LIST to "Latitude: Tropical sun angle year-round\nAltitude: Highlands cool by 6.5°C per 1,000 m\nITCZ Shift: Controls Kiremt & Belg rain seasons\nTopography: Windward slopes vs rain-shadow valleys",
+            PostSlots.BUTTON to "CHAPTER 2 — QUICK REVISION"
+        ),
+        looks = listOf(
+            TemplateLook("Archival Cream", "#D63A46", "#FDF9EE", PostBase.LIGHT),
+            TemplateLook("Warm Parchment", "#B45309", "#FBF3DE", PostBase.LIGHT),
+            TemplateLook("Midnight Slate", "#38BDF8", "#0F172A", PostBase.DARK)
+        ),
+        build = ::stCoverLayout
+    ),
 
-    stTemplate("study-list", "Handwritten numbered list", mapOf(
-        PostSlots.EYEBROW to "QUICK REVIEW",
-        PostSlots.HEADLINE to "Networking basics",
-        PostSlots.LIST to "What is a network?\nWhat is an IP address?\nWhat is a MAC address?\nWhat is DNS?\nWhat is DHCP?"
-    ), ::stListLayout),
+    stTemplate(
+        id = "study-list",
+        name = "Top-wire legal pad",
+        samples = mapOf(
+            PostSlots.EYEBROW to "QUICK REVIEW",
+            PostSlots.HEADLINE to "Networking basics",
+            PostSlots.LIST to "LAN vs WAN: Local campus link vs global backbone routing\nIP Address: Logical host locator (IPv4 32-bit / IPv6 128-bit)\nMAC Address: Physical 48-bit NIC hardware identifier\nDNS Lookup: Resolves domain names to IP records\nDHCP Lease: Assigns dynamic IP, subnet mask & gateway"
+        ),
+        looks = listOf(
+            TemplateLook("Canary Legal", "#C82829", "#FFF6C2", PostBase.LIGHT),
+            TemplateLook("Amber Pad", "#B45309", "#FEF0A8", PostBase.LIGHT),
+            TemplateLook("Obsidian Legal", "#FACC15", "#111827", PostBase.DARK)
+        ),
+        build = ::stListLayout
+    ),
 
-    stTemplate("study-define", "Definition notes", mapOf(
-        PostSlots.EYEBROW to "KEY DEFINITION",
-        PostSlots.HEADLINE to "SQ3R",
-        PostSlots.BODY to "A five-step study method: Survey, Question, Read, Recite and Review. Read actively, then recall the ideas without looking.",
-        PostSlots.BUTTON to "REMEMBER: active recall > rereading"
-    ), ::stDefineLayout),
+    stTemplate(
+        id = "study-define",
+        name = "Cornell graph grid",
+        samples = mapOf(
+            PostSlots.EYEBROW to "KEY DEFINITION",
+            PostSlots.HEADLINE to "Simple Harmonic Motion",
+            PostSlots.BODY to "Periodic oscillation where restoring force is directly proportional to displacement and acts toward equilibrium: F = -kx.",
+            PostSlots.LIST to "Angular frequency: ω = √(k/m)\nPeriod of oscillation: T = 2π√(m/k)\nMax acceleration: a_max = ω^2 A at extreme turning points",
+            PostSlots.BUTTON to "REMEMBER: acceleration is zero at equilibrium"
+        ),
+        looks = listOf(
+            TemplateLook("Cyan Engineering", "#0284C7", "#F2F8FC", PostBase.LIGHT),
+            TemplateLook("Blueprint Ice", "#2563EB", "#ECF4FF", PostBase.LIGHT),
+            TemplateLook("Dark CAD Grid", "#38BDF8", "#0B1528", PostBase.DARK)
+        ),
+        build = ::stDefineLayout
+    ),
 
-    stTemplate("study-checklist", "Exam key-points sheet", mapOf(
-        PostSlots.EYEBROW to "CHAPTER SUMMARY",
-        PostSlots.HEADLINE to "Effects of climate on life",
-        PostSlots.LIST to "Agriculture — crop type and harvest time\nVegetation — plant distribution\nSettlement — where people live\nWater — rivers, lakes, groundwater\nLivelihoods — farming and pastoralism"
-    ), ::stChecklistLayout),
+    stTemplate(
+        id = "study-checklist",
+        name = "Exam clipboard sheet",
+        samples = mapOf(
+            PostSlots.EYEBROW to "CHAPTER SUMMARY",
+            PostSlots.HEADLINE to "Effects of climate on life",
+            PostSlots.LIST to "Agriculture — crop type and harvest calendar\nVegetation — forest, savanna & alpine distribution\nSettlement — dense cool highlands vs arid lowlands\nWater resources — river volume, lakes & aquifers\nLivelihoods — highland farming vs lowland pastoralism"
+        ),
+        looks = listOf(
+            TemplateLook("Sage Exam Pad", "#15803D", "#EFF7F1", PostBase.LIGHT),
+            TemplateLook("Mint Revision", "#0D9488", "#ECFAF5", PostBase.LIGHT),
+            TemplateLook("Forest Night", "#4ADE80", "#0C1A14", PostBase.DARK)
+        ),
+        build = ::stChecklistLayout
+    ),
 
-    stTemplate("study-table", "Handwritten notes table", mapOf(
-        PostSlots.EYEBROW to "GEOGRAPHY • ETHIOPIA",
-        PostSlots.HEADLINE to "Climatic zones",
-        PostSlots.LIST to "|Zone|Altitude|Climate|\n|Dega|Above 2,500 m|Cool|\n|Woina Dega|1,500–2,500 m|Moderate|\n|Kolla|1,000–1,500 m|Hot|\n|Bereha|500–1,000 m|Very hot|\n|Wurch|Below 500 m|Extremely hot|\n>> Key Point | Altitude decides the zone more than latitude does."
-    ), ::stTableLayout),
+    stTemplate(
+        id = "study-table",
+        name = "Stitched kraft ledger",
+        samples = mapOf(
+            PostSlots.EYEBROW to "GEOGRAPHY • ETHIOPIA",
+            PostSlots.HEADLINE to "Climatic zones",
+            PostSlots.LIST to "|Zone|Altitude|Temp|Climate|\n|Wurch|Above 3,200 m|< 11.5°C|Alpine cold|\n|Dega|2,300–3,200 m|11.5–16°C|Cool highland|\n|Woina Dega|1,500–2,300 m|16–20°C|Temperate|\n|Kolla|500–1,500 m|20–27.5°C|Hot semi-arid|\n|Bereha|Below 500 m|> 27.5°C|Very hot arid|\n>> Key Point | Altitude decides the zone more than latitude does."
+        ),
+        looks = listOf(
+            TemplateLook("Manila Ledger", "#1E40AF", "#F6EFE2", PostBase.LIGHT),
+            TemplateLook("Sandstone Data", "#9A3412", "#F3E8D6", PostBase.LIGHT),
+            TemplateLook("Espresso Ledger", "#F59E0B", "#181310", PostBase.DARK)
+        ),
+        build = ::stTableLayout
+    ),
 
-    stTemplate("study-mnemonic", "Mnemonic study sheet", mapOf(
-        PostSlots.EYEBROW to "MEMORY TRICK",
-        PostSlots.NUMBER to "SQ3R",
-        PostSlots.HEADLINE to "Five steps to study a chapter",
-        PostSlots.LIST to "S — Survey\nQ — Question\nR — Read\nR — Recite\nR — Review"
-    ), ::stMnemonicLayout)
+    stTemplate(
+        id = "study-mnemonic",
+        name = "Twin-ring mnemonic",
+        samples = mapOf(
+            PostSlots.EYEBROW to "MEMORY TRICK",
+            PostSlots.NUMBER to "SQ3R",
+            PostSlots.HEADLINE to "Five steps to study a chapter",
+            PostSlots.LIST to "S — Survey headings, diagrams & summary first\nQ — Question what each section must answer\nR — Read actively looking for key concepts\nR — Recite main points aloud from memory\nR — Review notes after 24 hours & 7 days"
+        ),
+        looks = listOf(
+            TemplateLook("Lavender Dot-Grid", "#7C3AED", "#F6F2FD", PostBase.LIGHT),
+            TemplateLook("Rose Flip-Pad", "#DB2777", "#FDF2F8", PostBase.LIGHT),
+            TemplateLook("Violet Night", "#C084FC", "#130F24", PostBase.DARK)
+        ),
+        build = ::stMnemonicLayout
+    )
 )
 
 private fun stCoverLayout(size: PostSize): TemplateLayout {
     val slots = size.stPick(
         listOf(
-            stText(PostSlots.EYEBROW, .055f, .16f, .92f, .045f, .030f, PostFont.BOLD, PostTone.RED, caps = true),
-            stText(PostSlots.HEADLINE, .055f, .23f, .92f, .22f, .090f, PostFont.DISPLAY, PostTone.BLUE),
-            stText(PostSlots.BODY, .055f, .49f, .92f, .10f, .040f, PostFont.REGULAR, PostTone.DARK),
-            stText(PostSlots.BUTTON, .055f, .66f, .92f, .08f, .032f, PostFont.BOLD, PostTone.RED)
+            stText(PostSlots.EYEBROW, .055f, .08f, .92f, .045f, .030f, PostFont.BOLD, PostTone.RED, caps = true),
+            stText(PostSlots.HEADLINE, .055f, .14f, .92f, .18f, .090f, PostFont.DISPLAY, PostTone.BLUE),
+            stText(PostSlots.BODY, .055f, .34f, .92f, .12f, .040f, PostFont.REGULAR, PostTone.DARK),
+            stList(PostSlots.LIST, .055f, .48f, .92f, .36f, .038f, PostFont.REGULAR, PostTone.TEXT, ListStyle.DOT),
+            stText(PostSlots.BUTTON, .055f, .86f, .92f, .06f, .032f, PostFont.BOLD, PostTone.RED)
         ),
         listOf(
-            stText(PostSlots.EYEBROW, .055f, .17f, .92f, .035f, .027f, PostFont.BOLD, PostTone.RED, caps = true),
-            stText(PostSlots.HEADLINE, .055f, .23f, .92f, .20f, .100f, PostFont.DISPLAY, PostTone.BLUE),
-            stText(PostSlots.BODY, .055f, .48f, .92f, .07f, .036f, PostFont.REGULAR, PostTone.TEXT),
-            stText(PostSlots.BUTTON, .055f, .64f, .92f, .055f, .029f, PostFont.BOLD, PostTone.ACCENT)
+            stText(PostSlots.EYEBROW, .055f, .08f, .92f, .035f, .027f, PostFont.BOLD, PostTone.RED, caps = true),
+            stText(PostSlots.HEADLINE, .055f, .13f, .92f, .16f, .100f, PostFont.DISPLAY, PostTone.BLUE),
+            stText(PostSlots.BODY, .055f, .31f, .92f, .10f, .036f, PostFont.REGULAR, PostTone.TEXT),
+            stList(PostSlots.LIST, .055f, .43f, .92f, .42f, .038f, PostFont.REGULAR, PostTone.TEXT, ListStyle.DOT),
+            stText(PostSlots.BUTTON, .055f, .87f, .92f, .055f, .029f, PostFont.BOLD, PostTone.ACCENT)
         )
     )
-    val decor = listOf(stInkUnderline(size, .15f, .455f, .48f), stInkUnderline(size, .15f, .61f, .25f, PostTone.ACCENT))
-    return stPaperLayout(size, decor, slots)
+    return stPaperLayout(size, slots)
 }
 
 private fun stListLayout(size: PostSize): TemplateLayout {
     val slots = size.stPick(
         listOf(
-            stText(PostSlots.EYEBROW, .055f, .16f, .92f, .04f, .026f, PostFont.BOLD, PostTone.RED, caps = true),
-            stText(PostSlots.HEADLINE, .055f, .22f, .92f, .065f, .070f, PostFont.DISPLAY, PostTone.BLUE),
-            stList(PostSlots.LIST, .065f, .38f, .91f, .43f, .040f, PostFont.REGULAR, PostTone.TEXT, ListStyle.NUMBER)
+            stText(PostSlots.EYEBROW, .048f, .08f, .93f, .04f, .026f, PostFont.BOLD, PostTone.RED, caps = true),
+            stText(PostSlots.HEADLINE, .048f, .14f, .93f, .08f, .070f, PostFont.DISPLAY, PostTone.BLUE),
+            stList(PostSlots.LIST, .048f, .24f, .93f, .64f, .040f, PostFont.REGULAR, PostTone.TEXT, ListStyle.NUMBER)
         ),
         listOf(
-            stText(PostSlots.EYEBROW, .055f, .15f, .92f, .03f, .026f, PostFont.BOLD, PostTone.RED, caps = true),
-            stText(PostSlots.HEADLINE, .055f, .20f, .92f, .08f, .074f, PostFont.DISPLAY, PostTone.BLUE),
-            stList(PostSlots.LIST, .065f, .32f, .91f, .51f, .041f, PostFont.REGULAR, PostTone.TEXT, ListStyle.NUMBER)
+            stText(PostSlots.EYEBROW, .048f, .08f, .93f, .03f, .026f, PostFont.BOLD, PostTone.RED, caps = true),
+            stText(PostSlots.HEADLINE, .048f, .13f, .93f, .08f, .074f, PostFont.DISPLAY, PostTone.BLUE),
+            stList(PostSlots.LIST, .048f, .23f, .93f, .66f, .041f, PostFont.REGULAR, PostTone.TEXT, ListStyle.NUMBER)
         )
     )
-    return stPaperLayout(size, listOf(stInkUnderline(size, .15f, .355f, .30f), stInkUnderline(size, .78f, .29f, .055f, PostTone.ACCENT)), slots)
+    return stPaperLayout(size, slots)
 }
 
 private fun stDefineLayout(size: PostSize): TemplateLayout {
     val slots = size.stPick(
         listOf(
-            stText(PostSlots.EYEBROW, .055f, .16f, .92f, .04f, .027f, PostFont.BOLD, PostTone.RED, caps = true),
-            stText(PostSlots.HEADLINE, .055f, .23f, .92f, .14f, .092f, PostFont.DISPLAY, PostTone.BLUE),
-            stText(PostSlots.BODY, .055f, .40f, .92f, .26f, .040f, PostFont.REGULAR, PostTone.TEXT),
-            stText(PostSlots.BUTTON, .055f, .70f, .92f, .09f, .033f, PostFont.BOLD, PostTone.ACCENT)
+            stText(PostSlots.EYEBROW, .056f, .08f, .92f, .04f, .027f, PostFont.BOLD, PostTone.RED, caps = true),
+            stText(PostSlots.HEADLINE, .056f, .14f, .92f, .12f, .092f, PostFont.DISPLAY, PostTone.BLUE),
+            stText(PostSlots.BODY, .056f, .28f, .92f, .20f, .040f, PostFont.REGULAR, PostTone.TEXT),
+            stList(PostSlots.LIST, .056f, .50f, .92f, .32f, .038f, PostFont.REGULAR, PostTone.TEXT, ListStyle.DOT),
+            stText(PostSlots.BUTTON, .056f, .84f, .92f, .08f, .033f, PostFont.BOLD, PostTone.ACCENT)
         ),
         listOf(
-            stText(PostSlots.EYEBROW, .055f, .15f, .92f, .03f, .027f, PostFont.BOLD, PostTone.RED, caps = true),
-            stText(PostSlots.HEADLINE, .055f, .20f, .92f, .10f, .100f, PostFont.DISPLAY, PostTone.BLUE),
-            stText(PostSlots.BODY, .055f, .34f, .92f, .29f, .041f, PostFont.REGULAR, PostTone.TEXT),
-            stText(PostSlots.BUTTON, .055f, .68f, .92f, .06f, .030f, PostFont.BOLD, PostTone.ACCENT)
+            stText(PostSlots.EYEBROW, .056f, .08f, .92f, .03f, .027f, PostFont.BOLD, PostTone.RED, caps = true),
+            stText(PostSlots.HEADLINE, .056f, .13f, .92f, .10f, .100f, PostFont.DISPLAY, PostTone.BLUE),
+            stText(PostSlots.BODY, .056f, .25f, .92f, .22f, .041f, PostFont.REGULAR, PostTone.TEXT),
+            stList(PostSlots.LIST, .056f, .49f, .92f, .34f, .039f, PostFont.REGULAR, PostTone.TEXT, ListStyle.DOT),
+            stText(PostSlots.BUTTON, .056f, .85f, .92f, .06f, .030f, PostFont.BOLD, PostTone.ACCENT)
         )
     )
-    val decor = listOf(stInkUnderline(size, .15f, .375f, .26f), DecorBox(DecorShape.RECT, .065f, .685f, .91f, .002f, PostTone.ACCENT, 150), stInkUnderline(size, .15f, .795f, .50f, PostTone.RED))
-    return stPaperLayout(size, decor, slots)
+    return stPaperLayout(size, slots)
 }
 
 private fun stChecklistLayout(size: PostSize): TemplateLayout {
     val slots = size.stPick(
         listOf(
-            stText(PostSlots.EYEBROW, .055f, .15f, .92f, .04f, .027f, PostFont.BOLD, PostTone.RED, caps = true),
-            stText(PostSlots.HEADLINE, .055f, .21f, .92f, .16f, .074f, PostFont.DISPLAY, PostTone.BLUE),
-            stList(PostSlots.LIST, .065f, .40f, .91f, .43f, .038f, PostFont.BOLD, PostTone.TEXT, ListStyle.CHECK)
+            stText(PostSlots.EYEBROW, .048f, .08f, .93f, .04f, .027f, PostFont.BOLD, PostTone.RED, caps = true),
+            stText(PostSlots.HEADLINE, .048f, .14f, .93f, .14f, .074f, PostFont.DISPLAY, PostTone.BLUE),
+            stList(PostSlots.LIST, .048f, .30f, .93f, .58f, .038f, PostFont.BOLD, PostTone.TEXT, ListStyle.CHECK)
         ),
         listOf(
-            stText(PostSlots.EYEBROW, .055f, .14f, .92f, .03f, .027f, PostFont.BOLD, PostTone.RED, caps = true),
-            stText(PostSlots.HEADLINE, .055f, .19f, .92f, .11f, .082f, PostFont.DISPLAY, PostTone.BLUE),
-            stList(PostSlots.LIST, .065f, .34f, .91f, .49f, .039f, PostFont.BOLD, PostTone.TEXT, ListStyle.CHECK)
+            stText(PostSlots.EYEBROW, .048f, .08f, .93f, .03f, .027f, PostFont.BOLD, PostTone.RED, caps = true),
+            stText(PostSlots.HEADLINE, .048f, .13f, .93f, .11f, .082f, PostFont.DISPLAY, PostTone.BLUE),
+            stList(PostSlots.LIST, .048f, .26f, .93f, .62f, .039f, PostFont.BOLD, PostTone.TEXT, ListStyle.CHECK)
         )
     )
-    val decor = listOf(stInkUnderline(size, .15f, .375f, .43f), stRule(size, .15f, .39f, .77f, PostTone.ACCENT, 1.6f, 125), stInkUnderline(size, .80f, .84f, .10f, PostTone.ACCENT))
-    return stPaperLayout(size, decor, slots)
+    return stPaperLayout(size, slots)
 }
 
 private fun stTableLayout(size: PostSize): TemplateLayout {
     val slots = size.stPick(
         listOf(
-            stText(PostSlots.EYEBROW, .055f, .15f, .92f, .04f, .026f, PostFont.BOLD, PostTone.RED, caps = true),
-            stText(PostSlots.HEADLINE, .055f, .21f, .92f, .055f, .072f, PostFont.DISPLAY, PostTone.BLUE),
-            stList(PostSlots.LIST, .065f, .37f, .91f, .46f, .034f, PostFont.REGULAR, PostTone.TEXT, ListStyle.ROW)
+            stText(PostSlots.EYEBROW, .048f, .08f, .93f, .04f, .026f, PostFont.BOLD, PostTone.RED, caps = true),
+            stText(PostSlots.HEADLINE, .048f, .14f, .93f, .08f, .072f, PostFont.DISPLAY, PostTone.BLUE),
+            stList(PostSlots.LIST, .048f, .24f, .93f, .64f, .034f, PostFont.REGULAR, PostTone.TEXT, ListStyle.ROW)
         ),
         listOf(
-            stText(PostSlots.EYEBROW, .055f, .14f, .92f, .03f, .026f, PostFont.BOLD, PostTone.RED, caps = true),
-            stText(PostSlots.HEADLINE, .055f, .19f, .92f, .09f, .078f, PostFont.DISPLAY, PostTone.BLUE),
-            stList(PostSlots.LIST, .065f, .31f, .91f, .52f, .035f, PostFont.REGULAR, PostTone.TEXT, ListStyle.ROW)
+            stText(PostSlots.EYEBROW, .048f, .08f, .93f, .03f, .026f, PostFont.BOLD, PostTone.RED, caps = true),
+            stText(PostSlots.HEADLINE, .048f, .13f, .93f, .09f, .078f, PostFont.DISPLAY, PostTone.BLUE),
+            stList(PostSlots.LIST, .048f, .24f, .93f, .64f, .035f, PostFont.REGULAR, PostTone.TEXT, ListStyle.ROW)
         )
     )
-    val decor = listOf(stInkUnderline(size, .15f, .335f, .34f), stRule(size, .15f, .365f, .77f, PostTone.BLUE, 3f, 180), stRule(size, .15f, .92f, .77f, PostTone.RED, 3f, 150))
-    return stPaperLayout(size, decor, slots)
+    return stPaperLayout(size, slots)
 }
 
 private fun stMnemonicLayout(size: PostSize): TemplateLayout {
     val slots = size.stPick(
         listOf(
-            stText(PostSlots.EYEBROW, .055f, .15f, .92f, .04f, .026f, PostFont.BOLD, PostTone.RED, caps = true),
-            stText(PostSlots.NUMBER, .055f, .21f, .92f, .14f, .115f, PostFont.DISPLAY, PostTone.ACCENT),
-            stText(PostSlots.HEADLINE, .055f, .38f, .92f, .10f, .050f, PostFont.BOLD, PostTone.BLUE),
-            stList(PostSlots.LIST, .065f, .51f, .91f, .32f, .038f, PostFont.REGULAR, PostTone.TEXT, ListStyle.ROW)
+            stText(PostSlots.EYEBROW, .048f, .08f, .93f, .04f, .026f, PostFont.BOLD, PostTone.RED, caps = true),
+            stText(PostSlots.NUMBER, .048f, .14f, .93f, .14f, .115f, PostFont.DISPLAY, PostTone.ACCENT),
+            stText(PostSlots.HEADLINE, .048f, .30f, .93f, .10f, .055f, PostFont.BOLD, PostTone.BLUE),
+            stList(PostSlots.LIST, .048f, .42f, .93f, .46f, .038f, PostFont.REGULAR, PostTone.TEXT, ListStyle.ROW)
         ),
         listOf(
-            stText(PostSlots.EYEBROW, .055f, .14f, .92f, .03f, .026f, PostFont.BOLD, PostTone.RED, caps = true),
-            stText(PostSlots.NUMBER, .055f, .19f, .92f, .055f, .120f, PostFont.DISPLAY, PostTone.ACCENT),
-            stText(PostSlots.HEADLINE, .055f, .33f, .92f, .07f, .052f, PostFont.BOLD, PostTone.BLUE),
-            stList(PostSlots.LIST, .065f, .44f, .91f, .39f, .039f, PostFont.REGULAR, PostTone.TEXT, ListStyle.ROW)
+            stText(PostSlots.EYEBROW, .048f, .08f, .93f, .03f, .026f, PostFont.BOLD, PostTone.RED, caps = true),
+            stText(PostSlots.NUMBER, .048f, .13f, .93f, .10f, .120f, PostFont.DISPLAY, PostTone.ACCENT),
+            stText(PostSlots.HEADLINE, .048f, .25f, .93f, .09f, .055f, PostFont.BOLD, PostTone.BLUE),
+            stList(PostSlots.LIST, .048f, .36f, .93f, .52f, .039f, PostFont.REGULAR, PostTone.TEXT, ListStyle.ROW)
         )
     )
-    val decor = listOf(stInkUnderline(size, .15f, .355f, .25f, PostTone.ACCENT), DecorBox(DecorShape.RECT, .15f, .48f, .006f, .33f, PostTone.RED, 135), stRule(size, .15f, .84f, .77f, PostTone.ACCENT, 3f, 170))
-    return stPaperLayout(size, decor, slots)
+    return stPaperLayout(size, slots)
 }

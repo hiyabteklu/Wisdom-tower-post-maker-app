@@ -69,10 +69,16 @@ private fun IconHint(text: String) {
 /** A small picture tile for My icons. 48 dp tap area. */
 @Composable
 private fun IconTile(path: String, onClick: () -> Unit) {
-    val bmp by produceState<Bitmap?>(null, path) { value = withContext(Dispatchers.IO) { PostIconStore.preview(path) } }
+    @Suppress("ProduceStateDoesNotAssignValue")
+    val bmp by produceState<Bitmap?>(null, path) { this.value = withContext(Dispatchers.IO) { PostIconStore.preview(path) } }
     val shape = RoundedCornerShape(10.dp)
     Box(
-        Modifier.size(48.dp).clip(shape).background(PostPalette.Surface).border(1.dp, PostPalette.Line, shape).clickable(onClick = onClick),
+        Modifier
+            .size(48.dp)
+            .clip(shape)
+            .background(PostPalette.Surface)
+            .border(1.dp, PostPalette.Line, shape)
+            .iosBounceClick(pressedScale = 0.90f, onClick = onClick),
         contentAlignment = Alignment.Center
     ) {
         bmp?.let { Image(bitmap = it.asImageBitmap(), contentDescription = "Icon", modifier = Modifier.size(40.dp), contentScale = ContentScale.Fit) }

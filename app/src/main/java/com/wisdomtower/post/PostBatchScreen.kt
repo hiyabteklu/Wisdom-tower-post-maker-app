@@ -769,7 +769,7 @@ private fun BatchPostPage(
         }
         bitmap = result.bitmap
         overflow = result.overflow
-        fit = if (postDoc.templateId.startsWith("study-")) {
+        fit = if (postDoc.templateId.startsWith("study-") && postTemplate(postDoc.templateId).layout(postDoc.size).decor.isEmpty()) {
             withContext(Dispatchers.Default) { runCatching { PostStudyGrid.measure(context, postDoc) }.getOrNull() }
         } else {
             null

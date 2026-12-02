@@ -5,7 +5,24 @@ import android.graphics.Bitmap
 import android.net.Uri
 import android.util.LruCache
 import android.widget.Toast
+import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
+import androidx.compose.animation.shrinkVertically
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -31,6 +48,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.PagerDefaults
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
@@ -83,17 +101,21 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.scale
 import androidx.compose.ui.geometry.Offset as ComposeOffset
 import androidx.compose.ui.geometry.Size as ComposeSize
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.withTransform
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntSize
@@ -133,9 +155,9 @@ private object NeighborPreviewCache {
 /**
  * Main Studio screen with:
  * - 48dp Top Bar (Template name + bookmark on left; icon-only Reset, Batch, Undo, Export, More on right).
- * - Fixed centered Preview (~62%+ of screen height) that never scrolls away, inside a smooth HorizontalPager
- *   with snap, neighbouring edges visible, page indicator, and template name underneath.
- * - Compact 1-row "Quick + Ratio" chip bar.
+ * - Fixed centered Preview (~62%+ of screen height) that never scrolls away, inside a smooth iOS 3D HorizontalPager
+ *   with snap physics, neighbouring edges visible, animated capsule page indicator, and template name underneath.
+ * - Compact 1-row "Quick + Ratio" chip bar with smooth spring expand/collapse.
  * - 3-snap-state bottom sheet (PEEK = tab row + thumbnail template strip; HALF = 220dp controls; FULL = 360dp controls).
  */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -167,6 +189,7 @@ fun PostStudioScreen(
     onHeaderDone: (() -> Unit)? = null
 ) {
     val context = LocalContext.current
+    val haptics = LocalHapticFeedback.current
     val scope = rememberCoroutineScope()
     var activeTab by rememberSaveable { mutableStateOf("template") }
     // 0 = PEEK (tab bar + template strip), 1 = HALF (220dp), 2 = FULL (360dp)
@@ -223,7 +246,10 @@ fun PostStudioScreen(
                 if (abs(target - pagerState.currentPage) > 2) {
                     pagerState.scrollToPage(target)
                 } else {
-                    pagerState.animateScrollToPage(target)
+                    pagerState.animateScrollToPage(
+                        page = target,
+                        animationSpec = spring(dampingRatio = 0.85f, stiffness = 380f)
+                    )
                 }
             }
         }
@@ -238,6 +264,7 @@ fun PostStudioScreen(
                 val nextSpec = list.getOrNull(page) ?: return@collect
                 val cur = latestDoc
                 if (nextSpec.id != cur.templateId) {
+                    runCatching { haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove) }
                     val nextTexts = PostSlots.withDerivedSlots(cur.texts, nextSpec.slots)
                     latestOnDoc(
                         cur.copy(
@@ -251,16 +278,17 @@ fun PostStudioScreen(
     }
 
     // Two-stage render for the active page: instant 380px pass during slider drags, then crisp 720px on settle
+    @Suppress("ProduceStateDoesNotAssignValue")
     val renderResult by produceState<PostRenderer.Result?>(null, doc, brand) {
         val fast = withContext(Dispatchers.Default) {
             PostRenderer.preview(context, doc, brand, maxSide = 380) { false }
         }
-        value = fast
+        this.value = fast
         delay(90)
         val full = withContext(Dispatchers.Default) {
             PostRenderer.preview(context, doc, brand, maxSide = 720) { false }
         }
-        value = full
+        this.value = full
     }
 
     Column(
@@ -293,7 +321,7 @@ fun PostStudioScreen(
             onOpenExport = { exportSheetOpen = true }
         )
 
-        // 3. Always-visible centered Preview (~55%+ of screen height) with HorizontalPager swipe
+        // 3. Always-visible centered Preview (~55%+ of screen height) with iOS 3D Carousel HorizontalPager
         Column(
             modifier = Modifier
                 .fillMaxWidth()
@@ -305,42 +333,69 @@ fun PostStudioScreen(
             HorizontalPager(
                 state = pagerState,
                 contentPadding = PaddingValues(horizontal = 26.dp),
-                pageSpacing = 10.dp,
+                pageSpacing = 12.dp,
                 beyondViewportPageCount = 1,
+                flingBehavior = PagerDefaults.flingBehavior(
+                    state = pagerState,
+                    snapAnimationSpec = spring(dampingRatio = 0.84f, stiffness = 400f)
+                ),
                 modifier = Modifier
                     .fillMaxWidth()
                     .weight(1f),
                 verticalAlignment = Alignment.CenterVertically
             ) { page ->
+                val pageOffset = ((pagerState.currentPage - page) + pagerState.currentPageOffsetFraction).coerceIn(-1.5f, 1.5f)
+                val absOffset = abs(pageOffset).coerceIn(0f, 1f)
+                val cardScale = 1f - absOffset * 0.095f
+                val cardAlpha = 1f - absOffset * 0.34f
+                val cardTiltY = (pageOffset * -7f).coerceIn(-9f, 9f)
+
                 val pageSpec = filteredTemplates.getOrNull(page) ?: spec
                 val isCurrentPage = pageSpec.id == doc.templateId
-                if (isCurrentPage) {
-                    ActivePreviewPage(
-                        doc = doc,
-                        onDoc = onDoc,
-                        layout = layout,
-                        bitmap = renderResult?.bitmap,
-                        selectedSlot = selectedSlot,
-                        onSelectSlot = { selectedSlot = it },
-                        selectedIcon = selectedIcon,
-                        onSelectIcon = { selectedIcon = it },
-                        moveLogo = moveLogo,
-                        moveOn = moveOn,
-                        showSafeZones = showSafeZones
-                    )
-                } else {
-                    NeighborPreviewPage(
-                        baseDoc = doc,
-                        brand = brand,
-                        neighborSpec = pageSpec,
-                        onClick = {
-                            scope.launch { pagerState.animateScrollToPage(page) }
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .graphicsLayer {
+                            scaleX = cardScale
+                            scaleY = cardScale
+                            alpha = cardAlpha
+                            rotationY = cardTiltY
+                            cameraDistance = 15f * density
                         }
-                    )
+                ) {
+                    if (isCurrentPage) {
+                        ActivePreviewPage(
+                            doc = doc,
+                            onDoc = onDoc,
+                            layout = layout,
+                            bitmap = renderResult?.bitmap,
+                            selectedSlot = selectedSlot,
+                            onSelectSlot = { selectedSlot = it },
+                            selectedIcon = selectedIcon,
+                            onSelectIcon = { selectedIcon = it },
+                            moveLogo = moveLogo,
+                            moveOn = moveOn,
+                            showSafeZones = showSafeZones
+                        )
+                    } else {
+                        NeighborPreviewPage(
+                            baseDoc = doc,
+                            brand = brand,
+                            neighborSpec = pageSpec,
+                            onClick = {
+                                scope.launch {
+                                    pagerState.animateScrollToPage(
+                                        page = page,
+                                        animationSpec = spring(dampingRatio = 0.84f, stiffness = 400f)
+                                    )
+                                }
+                            }
+                        )
+                    }
                 }
             }
 
-            // Template name, family, page indicator, and overflow badge directly under the preview
+            // Template name, family, animated capsule page indicator, and overflow badge directly under the preview
             val settledSpec = filteredTemplates.getOrNull(pagerState.currentPage) ?: spec
             Row(
                 modifier = Modifier
@@ -349,37 +404,46 @@ fun PostStudioScreen(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                    modifier = Modifier.weight(1f)
-                ) {
-                    Text(
-                        text = settledSpec.name,
-                        color = PostPalette.Text,
-                        fontSize = 12.sp,
-                        fontWeight = FontWeight.SemiBold,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                    Text(
-                        text = "· ${settledSpec.family}",
-                        color = PostPalette.Muted,
-                        fontSize = 11.sp,
-                        maxLines = 1
-                    )
-                    if (renderResult?.overflow?.isNotEmpty() == true) {
+                AnimatedContent(
+                    targetState = settledSpec,
+                    transitionSpec = {
+                        (fadeIn(tween(180)) + slideInVertically(tween(180)) { it / 3 }) togetherWith
+                            (fadeOut(tween(130)) + slideOutVertically(tween(130)) { -it / 3 })
+                    },
+                    modifier = Modifier.weight(1f),
+                    label = "settledSpecTitle"
+                ) { activeSpec ->
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
                         Text(
-                            text = if (doc.templateId.startsWith("study-")) "• Fitted" else "• Long text",
-                            color = Color(0xFFFCA5A5),
+                            text = activeSpec.name,
+                            color = PostPalette.Text,
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                        Text(
+                            text = "· ${activeSpec.family}",
+                            color = PostPalette.Muted,
                             fontSize = 11.sp,
-                            fontWeight = FontWeight.Medium,
                             maxLines = 1
                         )
+                        if (renderResult?.overflow?.isNotEmpty() == true) {
+                            Text(
+                                text = if (doc.templateId.startsWith("study-")) "• Fitted" else "• Long text",
+                                color = Color(0xFFFCA5A5),
+                                fontSize = 11.sp,
+                                fontWeight = FontWeight.Medium,
+                                maxLines = 1
+                            )
+                        }
                     }
                 }
 
-                // Compact page dots + counter
+                // iOS animated capsule page dots + counter
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(4.dp)
@@ -390,11 +454,23 @@ fun PostStudioScreen(
                     val start = (cur - dotWindow / 2).coerceAtLeast(0)
                     val end = (start + dotWindow).coerceAtMost(total)
                     for (i in start until end) {
+                        val isCur = i == cur
+                        val dotW by animateDpAsState(
+                            targetValue = if (isCur) 14.dp else 5.dp,
+                            animationSpec = IosMotion.bouncySpring(),
+                            label = "dotW"
+                        )
+                        val dotColor by animateColorAsState(
+                            targetValue = if (isCur) PostPalette.Mint else PostPalette.Line,
+                            animationSpec = tween(180),
+                            label = "dotColor"
+                        )
                         Box(
                             Modifier
-                                .size(if (i == cur) 6.dp else 4.dp)
+                                .width(dotW)
+                                .height(5.dp)
                                 .clip(CircleShape)
-                                .background(if (i == cur) PostPalette.Mint else PostPalette.Line)
+                                .background(dotColor)
                         )
                     }
                     Text(
@@ -587,7 +663,12 @@ private fun ActivePreviewPage(
     val latestMoveOn by rememberUpdatedState(moveOn)
 
     var previewPxSize by remember { mutableStateOf(IntSize.Zero) }
-    val aspect = doc.size.width.toFloat() / doc.size.height.toFloat()
+    val targetAspect = doc.size.width.toFloat() / doc.size.height.toFloat()
+    val aspect by animateFloatAsState(
+        targetValue = targetAspect,
+        animationSpec = IosMotion.fluidSpring(),
+        label = "previewAspect"
+    )
 
     Box(
         modifier = Modifier.fillMaxSize(),
@@ -596,9 +677,9 @@ private fun ActivePreviewPage(
         Box(
             Modifier
                 .aspectRatio(aspect)
-                .clip(RoundedCornerShape(12.dp))
+                .clip(RoundedCornerShape(14.dp))
                 .background(PostPalette.Surface)
-                .border(1.dp, PostPalette.Line, RoundedCornerShape(12.dp))
+                .border(1.dp, PostPalette.Line, RoundedCornerShape(14.dp))
                 .onSizeChanged { previewPxSize = it }
                 .pointerInput(doc.templateId, doc.size, doc.lookIndex) {
                     detectTapGestures { tapOffset ->
@@ -718,7 +799,11 @@ private fun ActivePreviewPage(
             }
 
             // Editor-only TikTok / Reels / Shorts safe-zone overlay (never drawn in exports)
-            if (showSafeZones) {
+            androidx.compose.animation.AnimatedVisibility(
+                visible = showSafeZones,
+                enter = fadeIn(tween(200)),
+                exit = fadeOut(tween(150))
+            ) {
                 Canvas(Modifier.fillMaxSize()) {
                     val w = size.width
                     val h = size.height
@@ -798,7 +883,12 @@ private fun NeighborPreviewPage(
     onClick: () -> Unit
 ) {
     val context = LocalContext.current
-    val aspect = baseDoc.size.width.toFloat() / baseDoc.size.height.toFloat()
+    val targetAspect = baseDoc.size.width.toFloat() / baseDoc.size.height.toFloat()
+    val aspect by animateFloatAsState(
+        targetValue = targetAspect,
+        animationSpec = IosMotion.fluidSpring(),
+        label = "neighborAspect"
+    )
     val cacheKey = remember(
         neighborSpec.id,
         baseDoc.size,
@@ -813,22 +903,27 @@ private fun NeighborPreviewPage(
         "${neighborSpec.id}:${baseDoc.size.name}:${baseDoc.texts.hashCode()}:${baseDoc.photoUri}:${baseDoc.secondaryPhotoUri}:${baseDoc.tertiaryPhotoUri}:${baseDoc.quaternaryPhotoUri}:${baseDoc.backgroundPhotoUri}:${brand.hashCode()}"
     }
 
+    @Suppress("ProduceStateDoesNotAssignValue")
     val bmp by produceState<Bitmap?>(NeighborPreviewCache.get(cacheKey), cacheKey) {
-        if (value != null) return@produceState
-        delay(45)
-        val rendered = withContext(Dispatchers.Default) {
-            runCatching {
-                val neighborDoc = baseDoc.copy(
-                    templateId = neighborSpec.id,
-                    lookIndex = 0,
-                    texts = PostSlots.withDerivedSlots(baseDoc.texts, neighborSpec.slots)
-                )
-                PostRenderer.preview(context, neighborDoc, brand, maxSide = 300) { false }?.bitmap
-            }.getOrNull()
-        }
-        if (rendered != null) {
-            NeighborPreviewCache.put(cacheKey, rendered)
-            value = rendered
+        val cached = NeighborPreviewCache.get(cacheKey)
+        if (cached != null) {
+            this.value = cached
+        } else {
+            delay(45)
+            val rendered = withContext(Dispatchers.Default) {
+                runCatching {
+                    val neighborDoc = baseDoc.copy(
+                        templateId = neighborSpec.id,
+                        lookIndex = 0,
+                        texts = PostSlots.withDerivedSlots(baseDoc.texts, neighborSpec.slots)
+                    )
+                    PostRenderer.preview(context, neighborDoc, brand, maxSide = 300) { false }?.bitmap
+                }.getOrNull()
+            }
+            if (rendered != null) {
+                NeighborPreviewCache.put(cacheKey, rendered)
+            }
+            this.value = rendered
         }
     }
 
@@ -840,19 +935,25 @@ private fun NeighborPreviewPage(
             Modifier
                 .fillMaxHeight(0.92f)
                 .aspectRatio(aspect)
-                .clip(RoundedCornerShape(10.dp))
+                .clip(RoundedCornerShape(12.dp))
                 .background(PostPalette.Surface)
-                .border(1.dp, PostPalette.Line, RoundedCornerShape(10.dp))
-                .clickable(onClick = onClick)
+                .border(1.dp, PostPalette.Line, RoundedCornerShape(12.dp))
+                .iosBounceClick(pressedScale = 0.96f, onClick = onClick)
         ) {
             val b = bmp
-            if (b != null && !b.isRecycled) {
-                Image(
-                    bitmap = b.asImageBitmap(),
-                    contentDescription = neighborSpec.name,
-                    contentScale = ContentScale.Fit,
-                    modifier = Modifier.fillMaxSize()
-                )
+            androidx.compose.animation.AnimatedVisibility(
+                visible = b != null && !b.isRecycled,
+                enter = fadeIn(tween(180)) + scaleIn(tween(180), initialScale = 0.97f),
+                exit = fadeOut(tween(120))
+            ) {
+                if (b != null && !b.isRecycled) {
+                    Image(
+                        bitmap = b.asImageBitmap(),
+                        contentDescription = neighborSpec.name,
+                        contentScale = ContentScale.Fit,
+                        modifier = Modifier.fillMaxSize()
+                    )
+                }
             }
         }
     }
@@ -918,7 +1019,17 @@ private fun StudioTopBar(
                 }
             }
         } else {
-            // Left: Template name + small bookmark icon
+            // Left: Template name + small bookmark icon with iOS spring pop
+            val bookmarkScale by animateFloatAsState(
+                targetValue = if (bookmarked) 1.15f else 1f,
+                animationSpec = IosMotion.bouncySpring(),
+                label = "bookmarkScale"
+            )
+            val bookmarkTint by animateColorAsState(
+                targetValue = if (bookmarked) PostPalette.Mint else PostPalette.Muted,
+                animationSpec = tween(180),
+                label = "bookmarkTint"
+            )
             Row(
                 modifier = Modifier
                     .weight(1f)
@@ -929,28 +1040,39 @@ private fun StudioTopBar(
                 Box(
                     modifier = Modifier
                         .size(28.dp)
-                        .clip(RoundedCornerShape(6.dp))
-                        .clickable(onClick = onToggleBookmark),
+                        .clip(RoundedCornerShape(8.dp))
+                        .iosBounceClick(pressedScale = 0.84f, onClick = onToggleBookmark),
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(
                         imageVector = if (bookmarked) Icons.Outlined.Bookmark else Icons.Outlined.BookmarkBorder,
                         contentDescription = "Bookmark template",
-                        tint = if (bookmarked) PostPalette.Mint else PostPalette.Muted,
-                        modifier = Modifier.size(17.dp)
+                        tint = bookmarkTint,
+                        modifier = Modifier
+                            .size(17.dp)
+                            .scale(bookmarkScale)
                     )
                 }
-                Text(
-                    text = spec.name,
-                    color = PostPalette.Text,
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 13.sp,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
+                AnimatedContent(
+                    targetState = spec.name,
+                    transitionSpec = {
+                        (fadeIn(tween(180)) + slideInVertically(tween(180)) { it / 3 }) togetherWith
+                            (fadeOut(tween(120)) + slideOutVertically(tween(120)) { -it / 3 })
+                    },
                     modifier = Modifier
                         .weight(1f, fill = false)
-                        .clickable(onClick = onOpenLibrary)
-                )
+                        .iosBounceClick(pressedScale = 0.96f, onClick = onOpenLibrary),
+                    label = "topBarTemplateName"
+                ) { titleName ->
+                    Text(
+                        text = titleName,
+                        color = PostPalette.Text,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 13.sp,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
             }
 
             // Right: icon-only buttons for Reset, Batch, Undo, Export, and More (never clipped)
@@ -1048,22 +1170,28 @@ private fun TopBarIconButton(
     highlighted: Boolean = false,
     onClick: () -> Unit
 ) {
-    val bg = when {
-        highlighted -> PostPalette.Mint
-        else -> PostPalette.Raised
-    }
-    val tint = when {
-        !enabled -> PostPalette.Muted.copy(alpha = 0.35f)
-        highlighted -> Color(0xFF062118)
-        else -> PostPalette.Text
-    }
+    val bg by animateColorAsState(
+        targetValue = if (highlighted) PostPalette.Mint else PostPalette.Raised,
+        animationSpec = tween(180),
+        label = "topBtnBg"
+    )
+    val tint by animateColorAsState(
+        targetValue = when {
+            !enabled -> PostPalette.Muted.copy(alpha = 0.35f)
+            highlighted -> Color(0xFF062118)
+            else -> PostPalette.Text
+        },
+        animationSpec = tween(180),
+        label = "topBtnTint"
+    )
+    val shape = RoundedCornerShape(9.dp)
     Box(
         modifier = Modifier
             .size(30.dp)
-            .clip(RoundedCornerShape(8.dp))
+            .clip(shape)
             .background(bg)
-            .border(1.dp, if (highlighted) PostPalette.Mint else PostPalette.Line, RoundedCornerShape(8.dp))
-            .clickable(enabled = enabled, onClick = onClick),
+            .border(1.dp, if (highlighted) PostPalette.Mint else PostPalette.Line, shape)
+            .iosBounceClick(enabled = enabled, pressedScale = 0.88f, onClick = onClick),
         contentAlignment = Alignment.Center
     ) {
         Icon(
@@ -1076,7 +1204,7 @@ private fun TopBarIconButton(
 }
 
 /**
- * The "Quick" row becomes one scrollable row of small 32dp chips (with optional thin inline slider/swatches when tapped).
+ * The "Quick" row becomes one scrollable row of small 32dp chips (with smooth iOS spring inline slider/swatches when tapped).
  */
 @Composable
 private fun CompactQuickStrip(
@@ -1098,6 +1226,7 @@ private fun CompactQuickStrip(
         Modifier
             .fillMaxWidth()
             .background(PostPalette.Ink)
+            .animateContentSize(animationSpec = IosMotion.fluidSpring())
             .padding(horizontal = 8.dp, vertical = 2.dp),
         verticalArrangement = Arrangement.spacedBy(4.dp)
     ) {
@@ -1175,30 +1304,40 @@ private fun CompactQuickStrip(
                 )
             }
 
-            when (quickTarget) {
-                "slot_size" -> PostLabeledSlider(
-                    label = "Size",
-                    value = unitToLogSlider(activeUnit),
-                    range = 0f..1f,
-                    display = "${pxVal}px"
-                ) { t -> updateStyle(style.copy(sizeUnit = logSliderToUnit(t))) }
+            AnimatedContent(
+                targetState = quickTarget,
+                transitionSpec = {
+                    (fadeIn(tween(180)) + expandVertically(IosMotion.snappySpring())) togetherWith
+                        (fadeOut(tween(130)) + shrinkVertically(IosMotion.snappySpring()))
+                },
+                label = "slotQuickTarget"
+            ) { target ->
+                when (target) {
+                    "slot_size" -> PostLabeledSlider(
+                        label = "Size",
+                        value = unitToLogSlider(activeUnit),
+                        range = 0f..1f,
+                        display = "${pxVal}px"
+                    ) { t -> updateStyle(style.copy(sizeUnit = logSliderToUnit(t))) }
 
-                "slot_shadow" -> PostLabeledSlider(
-                    label = "Shadow",
-                    value = shadow.strength.toFloat(),
-                    range = 0f..100f,
-                    display = if (shadow.strength == 0) "Off" else "${shadow.strength}"
-                ) { v ->
-                    val s = v.roundToInt().coerceIn(0, 100)
-                    updateStyle(style.copy(shadow = if (s == 0) null else shadow.copy(strength = s)))
+                    "slot_shadow" -> PostLabeledSlider(
+                        label = "Shadow",
+                        value = shadow.strength.toFloat(),
+                        range = 0f..100f,
+                        display = if (shadow.strength == 0) "Off" else "${shadow.strength}"
+                    ) { v ->
+                        val s = v.roundToInt().coerceIn(0, 100)
+                        updateStyle(style.copy(shadow = if (s == 0) null else shadow.copy(strength = s)))
+                    }
+
+                    "slot_color" -> PaletteStrip(
+                        currentHex = style.colorHex,
+                        brandHex = brand.accentHex,
+                        allowAuto = true,
+                        onPick = { hex -> updateStyle(style.copy(colorHex = hex)) }
+                    )
+                    else -> Spacer(Modifier.height(0.dp))
                 }
-
-                "slot_color" -> PaletteStrip(
-                    currentHex = style.colorHex,
-                    brandHex = brand.accentHex,
-                    allowAuto = true,
-                    onPick = { hex -> updateStyle(style.copy(colorHex = hex)) }
-                )
             }
         } else {
             // One scrollable row of Ratio + Quick chips (Size, Shadow, Color, Bg photo, Panels, Safe zones)
@@ -1258,72 +1397,82 @@ private fun CompactQuickStrip(
                 )
             }
 
-            when (quickTarget) {
-                "size" -> PostLabeledSlider(
-                    label = "All size",
-                    value = doc.textScale.coerceIn(0.65f, 1.45f),
-                    range = 0.65f..1.45f,
-                    display = "${(doc.textScale * 100).roundToInt()}%"
-                ) { onDoc(doc.copy(textScale = it)) }
+            AnimatedContent(
+                targetState = quickTarget,
+                transitionSpec = {
+                    (fadeIn(tween(180)) + expandVertically(IosMotion.snappySpring())) togetherWith
+                        (fadeOut(tween(130)) + shrinkVertically(IosMotion.snappySpring()))
+                },
+                label = "generalQuickTarget"
+            ) { target ->
+                when (target) {
+                    "size" -> PostLabeledSlider(
+                        label = "All size",
+                        value = doc.textScale.coerceIn(0.65f, 1.45f),
+                        range = 0.65f..1.45f,
+                        display = "${(doc.textScale * 100).roundToInt()}%"
+                    ) { onDoc(doc.copy(textScale = it)) }
 
-                "shadow" -> PostLabeledSlider(
-                    label = "Shadow",
-                    value = doc.shadowAll.strength.toFloat(),
-                    range = 0f..100f,
-                    display = if (doc.shadowAll.strength == 0) "Auto" else "${doc.shadowAll.strength}"
-                ) { onDoc(doc.copy(shadowAll = doc.shadowAll.copy(strength = it.roundToInt().coerceIn(0, 100)))) }
+                    "shadow" -> PostLabeledSlider(
+                        label = "Shadow",
+                        value = doc.shadowAll.strength.toFloat(),
+                        range = 0f..100f,
+                        display = if (doc.shadowAll.strength == 0) "Auto" else "${doc.shadowAll.strength}"
+                    ) { onDoc(doc.copy(shadowAll = doc.shadowAll.copy(strength = it.roundToInt().coerceIn(0, 100)))) }
 
-                "color" -> PaletteStrip(
-                    currentHex = if (doc.manualAccent) doc.accentHex else null,
-                    brandHex = brand.accentHex,
-                    allowAuto = true,
-                    onPick = { hex -> onDoc(doc.copy(accentHex = hex, manualAccent = hex != null)) }
-                )
+                    "color" -> PaletteStrip(
+                        currentHex = if (doc.manualAccent) doc.accentHex else null,
+                        brandHex = brand.accentHex,
+                        allowAuto = true,
+                        onPick = { hex -> onDoc(doc.copy(accentHex = hex, manualAccent = hex != null)) }
+                    )
 
-                "photo" -> {
-                    val hasBg = !doc.backgroundPhotoUri.isNullOrBlank() || (doc.photoAsBackground && !doc.photoUri.isNullOrBlank())
-                    if (!hasBg) {
-                        Row(
-                            Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(6.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            CompactButton(
-                                label = "Add bg photo",
-                                icon = Icons.Outlined.Image,
-                                onClick = onPickBackgroundPhoto
-                            )
-                            if (!doc.photoUri.isNullOrBlank()) {
-                                CompactChip(
-                                    label = "Use frame photo",
-                                    selected = doc.photoAsBackground,
-                                    onClick = { onDoc(doc.copy(photoAsBackground = true, backgroundPhotoOpacity = 0.55f)) }
+                    "photo" -> {
+                        val hasBg = !doc.backgroundPhotoUri.isNullOrBlank() || (doc.photoAsBackground && !doc.photoUri.isNullOrBlank())
+                        if (!hasBg) {
+                            Row(
+                                Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                CompactButton(
+                                    label = "Add bg photo",
+                                    icon = Icons.Outlined.Image,
+                                    onClick = onPickBackgroundPhoto
                                 )
+                                if (!doc.photoUri.isNullOrBlank()) {
+                                    CompactChip(
+                                        label = "Use frame photo",
+                                        selected = doc.photoAsBackground,
+                                        onClick = { onDoc(doc.copy(photoAsBackground = true, backgroundPhotoOpacity = 0.55f)) }
+                                    )
+                                }
                             }
+                        } else {
+                            PostLabeledSlider(
+                                label = "Bg photo",
+                                value = doc.backgroundPhotoOpacity.coerceIn(0f, 1f),
+                                range = 0f..1f,
+                                display = "${(doc.backgroundPhotoOpacity * 100).roundToInt()}%"
+                            ) { onDoc(doc.copy(backgroundPhotoOpacity = it)) }
                         }
-                    } else {
-                        PostLabeledSlider(
-                            label = "Bg photo",
-                            value = doc.backgroundPhotoOpacity.coerceIn(0f, 1f),
-                            range = 0f..1f,
-                            display = "${(doc.backgroundPhotoOpacity * 100).roundToInt()}%"
-                        ) { onDoc(doc.copy(backgroundPhotoOpacity = it)) }
                     }
-                }
 
-                "panels" -> PostLabeledSlider(
-                    label = "Panels",
-                    value = doc.panelOpacity.toFloat().coerceIn(0f, 100f),
-                    range = 0f..100f,
-                    display = "${doc.panelOpacity}%"
-                ) { onDoc(doc.copy(panelOpacity = it.roundToInt().coerceIn(0, 100))) }
+                    "panels" -> PostLabeledSlider(
+                        label = "Panels",
+                        value = doc.panelOpacity.toFloat().coerceIn(0f, 100f),
+                        range = 0f..100f,
+                        display = "${doc.panelOpacity}%"
+                    ) { onDoc(doc.copy(panelOpacity = it.roundToInt().coerceIn(0, 100))) }
+                    else -> Spacer(Modifier.height(0.dp))
+                }
             }
         }
     }
 }
 
 /**
- * 3-snap-state bottom sheet above the bottom nav:
+ * 3-snap-state bottom sheet above the bottom nav with smooth iOS spring expansion and animated tab transitions:
  * - 0 = PEEK: shows the tab row + thumbnail template strip.
  * - 1 = HALF: opens the selected tool tab in a 220dp panel so the preview stays large.
  * - 2 = FULL: opens the selected tool tab in a 360dp panel for multi-field editing.
@@ -1364,15 +1513,29 @@ private fun CollapsibleEditorSheet(
         Triple("photo", "Photo", Icons.Outlined.Image),
         Triple("icons", "Icons", Icons.Outlined.Category)
     )
+    val chevronRot by animateFloatAsState(
+        targetValue = if (snapState == 2) 180f else 0f,
+        animationSpec = IosMotion.snappySpring(),
+        label = "sheetChevronRot"
+    )
 
     Surface(
         color = PostPalette.Surface,
-        shape = RoundedCornerShape(topStart = 14.dp, topEnd = 14.dp),
+        shape = RoundedCornerShape(topStart = 18.dp, topEnd = 18.dp),
         modifier = Modifier
             .fillMaxWidth()
-            .border(1.dp, PostPalette.Line, RoundedCornerShape(topStart = 14.dp, topEnd = 14.dp))
+            .border(1.dp, PostPalette.Line, RoundedCornerShape(topStart = 18.dp, topEnd = 18.dp))
     ) {
-        Column(Modifier.fillMaxWidth()) {
+        Column(
+            Modifier
+                .fillMaxWidth()
+                .animateContentSize(
+                    animationSpec = spring(
+                        dampingRatio = 0.82f,
+                        stiffness = 380f
+                    )
+                )
+        ) {
             // Drag handle + single row of tabs with horizontal edge fade
             Column(
                 modifier = Modifier
@@ -1393,18 +1556,18 @@ private fun CollapsibleEditorSheet(
                             }
                         )
                     }
-                    .padding(top = 4.dp, bottom = 4.dp, start = 8.dp, end = 8.dp),
+                    .padding(top = 5.dp, bottom = 4.dp, start = 8.dp, end = 8.dp),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
                 Box(
                     Modifier
-                        .width(36.dp)
-                        .height(4.dp)
+                        .width(38.dp)
+                        .height(4.5.dp)
                         .clip(CircleShape)
                         .background(PostPalette.Line)
-                        .clickable { onSnapChange((snapState + 1) % 3) }
+                        .iosBounceClick(pressedScale = 0.90f) { onSnapChange((snapState + 1) % 3) }
                 )
-                Spacer(Modifier.height(4.dp))
+                Spacer(Modifier.height(5.dp))
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically,
@@ -1430,16 +1593,18 @@ private fun CollapsibleEditorSheet(
                     Box(
                         modifier = Modifier
                             .size(30.dp)
-                            .clip(RoundedCornerShape(8.dp))
+                            .clip(RoundedCornerShape(9.dp))
                             .background(PostPalette.Raised)
-                            .clickable { onSnapChange((snapState + 1) % 3) },
+                            .iosBounceClick(pressedScale = 0.88f) { onSnapChange((snapState + 1) % 3) },
                         contentAlignment = Alignment.Center
                     ) {
                         Icon(
-                            imageVector = if (snapState == 2) Icons.Default.ExpandMore else Icons.Default.ExpandLess,
+                            imageVector = Icons.Default.ExpandLess,
                             contentDescription = "Cycle sheet height",
                             tint = PostPalette.Text,
-                            modifier = Modifier.size(16.dp)
+                            modifier = Modifier
+                                .size(16.dp)
+                                .graphicsLayer { rotationZ = chevronRot }
                         )
                     }
                 }
@@ -1463,8 +1628,12 @@ private fun CollapsibleEditorSheet(
                     )
                 }
             } else {
-                // HALF (1 = 220dp) or FULL (2 = 360dp) state
-                val maxSheetH = if (snapState >= 2) 360.dp else 220.dp
+                // HALF (1 = 220dp) or FULL (2 = 360dp) state with animated max height
+                val maxSheetH by animateDpAsState(
+                    targetValue = if (snapState >= 2) 360.dp else 220.dp,
+                    animationSpec = IosMotion.fluidSpring(),
+                    label = "maxSheetH"
+                )
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()

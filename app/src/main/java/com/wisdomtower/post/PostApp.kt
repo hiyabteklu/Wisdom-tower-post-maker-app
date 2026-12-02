@@ -4,6 +4,16 @@ import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -44,6 +54,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.Dispatchers
@@ -53,9 +64,21 @@ import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.coroutines.yield
 
+private fun screenTabOrder(route: String): Int = when (route) {
+    "studio" -> 0
+    "library" -> 1
+    "inbox" -> 2
+    "batch" -> 3
+    "qa" -> 4
+    "brand" -> 5
+    "settings" -> 6
+    "chat" -> 7
+    else -> 0
+}
+
 /**
  * Owns the open post, the brand and the library, and switches between Studio, Library, Batch/Inbox, Brand, and Settings
- * using the persistent 56dp bottom navigation bar (PostAppBottomNav).
+ * using the persistent 56dp bottom navigation bar (PostAppBottomNav) with smooth iOS spring transitions.
  */
 @Composable
 fun PostApp() {
@@ -219,119 +242,144 @@ fun PostApp() {
     PostTheme {
         Column(Modifier.fillMaxSize().background(PostPalette.Ink)) {
             Box(Modifier.weight(1f).fillMaxWidth()) {
-                when (screen) {
-                    "library" -> {
-                        BackHandler { screen = "studio" }
-                        PostLibraryScreen(
-                            brand = brand,
-                            library = library,
-                            size = libSize,
-                            onSize = { libSize = it },
-                            onOpen = { id ->
-                                val wasEdited = id in library.edited
-                                if (id != doc.templateId) openTemplate(id)
-                                if (!wasEdited && doc.size != libSize) doc = doc.copy(size = libSize)
-                                screen = "studio"
-                            },
-                            onToggleBookmark = { toggleBookmark(it) },
-                            onBack = { screen = "studio" }
-                        )
-                    }
-                    "batch" -> {
-                        BackHandler { screen = if (remoteBatch != null) "inbox" else "studio"; remoteBatch = null }
-                        val imported = remoteBatch
-                        val batchDoc = imported?.let { batch ->
-                            doc.copy(templateId = batch.template, texts = postTemplate(batch.template).samples)
-                        } ?: doc
-                        PostBatchScreen(doc = batchDoc, brand = brand, initialBatch = imported, onBack = {
-                            remoteBatch = null
-                            screen = if (imported != null) "inbox" else "studio"
-                        })
-                    }
-                    "chat" -> {
-                        BackHandler { screen = "settings" }
-                        PostChatScreen(onBack = { screen = "settings" }, onOpenInbox = { inboxBackTo = "chat"; screen = "inbox" })
-                    }
-                    "inbox" -> {
-                        BackHandler { screen = inboxBackTo }
-                        PostChatInboxScreen(
-                            onBack = { screen = inboxBackTo },
-                            onOpenBatch = { batch ->
-                                if (postTemplate(batch.template).id != batch.template) {
-                                    Toast.makeText(context, "This app does not know template ${batch.template}", Toast.LENGTH_LONG).show()
-                                } else {
-                                    remoteBatch = batch
-                                    screen = "batch"
-                                }
-                            },
-                            onOpenQa = { screen = "qa" }
-                        )
-                    }
-                    "qa" -> {
-                        BackHandler { screen = "inbox" }
-                        PostQaScreen(brand = brand, onBack = { screen = "inbox" })
-                    }
-                    "brand" -> {
-                        BackHandler { screen = "studio" }
-                        PostBrandScreen(
-                            brand = brand,
-                            onBrand = { brand = it },
-                            onPickLogo = { logoPicker.launch(arrayOf("image/*")) },
-                            onBack = { screen = "studio" },
-                            onOpenChat = { screen = "chat" }
-                        )
-                    }
-                    "settings" -> {
-                        BackHandler { screen = "studio" }
-                        PostSettingsScreen(
-                            doc = doc,
-                            onDoc = { updateDoc(it) },
-                            brand = brand,
-                            onBrand = { brand = it },
-                            onOpenChat = { screen = "chat" },
-                            onOpenQa = { screen = "qa" },
-                            onOpenBatch = { screen = "batch" },
-                            onOpenInbox = { inboxBackTo = "settings"; screen = "inbox" },
-                            onOpenBrand = { screen = "brand" }
-                        )
-                    }
-                    else -> {
-                        var lastBackPressMs by remember { mutableStateOf(0L) }
-                        BackHandler(enabled = true) {
-                            val now = android.os.SystemClock.elapsedRealtime()
-                            if (now - lastBackPressMs < 2000L) {
-                                (context as? android.app.Activity)?.finish()
-                            } else {
-                                lastBackPressMs = now
-                                Toast.makeText(context, "Press back again to exit", Toast.LENGTH_SHORT).show()
-                            }
+                AnimatedContent(
+                    targetState = screen,
+                    transitionSpec = {
+                        val forward = screenTabOrder(targetState) >= screenTabOrder(initialState)
+                        val slideSpring = spring<IntOffset>(dampingRatio = 0.86f, stiffness = 420f)
+                        val scaleSpring = spring<Float>(dampingRatio = 0.86f, stiffness = 420f)
+                        if (forward) {
+                            (slideInHorizontally(slideSpring) { fullW -> (fullW * 0.14f).toInt() } +
+                                fadeIn(tween(210)) +
+                                scaleIn(scaleSpring, initialScale = 0.96f)) togetherWith
+                                (slideOutHorizontally(slideSpring) { fullW -> -(fullW * 0.08f).toInt() } +
+                                    fadeOut(tween(170)) +
+                                    scaleOut(scaleSpring, targetScale = 0.96f))
+                        } else {
+                            (slideInHorizontally(slideSpring) { fullW -> -(fullW * 0.14f).toInt() } +
+                                fadeIn(tween(210)) +
+                                scaleIn(scaleSpring, initialScale = 0.96f)) togetherWith
+                                (slideOutHorizontally(slideSpring) { fullW -> (fullW * 0.08f).toInt() } +
+                                    fadeOut(tween(170)) +
+                                    scaleOut(scaleSpring, targetScale = 0.96f))
                         }
-                        PostStudioScreen(
-                            doc = doc,
-                            onDoc = { updateDoc(it) },
-                            brand = brand,
-                            library = library,
-                            onBrand = { brand = it },
-                            onPickPhoto = { photoPicker.launch(arrayOf("image/*")) },
-                            onPickBackgroundPhoto = { backgroundPhotoPicker.launch(arrayOf("image/*")) },
-                            onPickLogo = { logoPicker.launch(arrayOf("image/*")) },
-                            onOpenBrand = { screen = "brand" },
-                            edited = PostDrafts.isEdited(doc),
-                            onReset = { resetCurrent() },
-                            onBringWords = if (library.lastWords.isNotEmpty()) bringWords else null,
-                            bookmarked = doc.templateId in library.bookmarks,
-                            onToggleBookmark = { toggleBookmark(doc.templateId) },
-                            onOpenLibrary = {
-                                saveOpenDraft()
-                                libSize = doc.size
-                                screen = "library"
-                            },
-                            onOpenBatch = { screen = "batch" },
-                            onOpenInbox = { inboxBackTo = "studio"; screen = "inbox" },
-                            onOpenQa = { screen = "qa" },
-                            canUndo = undoStack.isNotEmpty(),
-                            onUndo = { performUndo() }
-                        )
+                    },
+                    label = "iosScreenTransition"
+                ) { activeScreen ->
+                    when (activeScreen) {
+                        "library" -> {
+                            BackHandler { screen = "studio" }
+                            PostLibraryScreen(
+                                brand = brand,
+                                library = library,
+                                size = libSize,
+                                onSize = { libSize = it },
+                                onOpen = { id ->
+                                    val wasEdited = id in library.edited
+                                    if (id != doc.templateId) openTemplate(id)
+                                    if (!wasEdited && doc.size != libSize) doc = doc.copy(size = libSize)
+                                    screen = "studio"
+                                },
+                                onToggleBookmark = { toggleBookmark(it) },
+                                onBack = { screen = "studio" }
+                            )
+                        }
+                        "batch" -> {
+                            BackHandler { screen = if (remoteBatch != null) "inbox" else "studio"; remoteBatch = null }
+                            val imported = remoteBatch
+                            val batchDoc = imported?.let { batch ->
+                                doc.copy(templateId = batch.template, texts = postTemplate(batch.template).samples)
+                            } ?: doc
+                            PostBatchScreen(doc = batchDoc, brand = brand, initialBatch = imported, onBack = {
+                                remoteBatch = null
+                                screen = if (imported != null) "inbox" else "studio"
+                            })
+                        }
+                        "chat" -> {
+                            BackHandler { screen = "settings" }
+                            PostChatScreen(onBack = { screen = "settings" }, onOpenInbox = { inboxBackTo = "chat"; screen = "inbox" })
+                        }
+                        "inbox" -> {
+                            BackHandler { screen = inboxBackTo }
+                            PostChatInboxScreen(
+                                onBack = { screen = inboxBackTo },
+                                onOpenBatch = { batch ->
+                                    if (postTemplate(batch.template).id != batch.template) {
+                                        Toast.makeText(context, "This app does not know template ${batch.template}", Toast.LENGTH_LONG).show()
+                                    } else {
+                                        remoteBatch = batch
+                                        screen = "batch"
+                                    }
+                                },
+                                onOpenQa = { screen = "qa" }
+                            )
+                        }
+                        "qa" -> {
+                            BackHandler { screen = "inbox" }
+                            PostQaScreen(brand = brand, onBack = { screen = "inbox" })
+                        }
+                        "brand" -> {
+                            BackHandler { screen = "studio" }
+                            PostBrandScreen(
+                                brand = brand,
+                                onBrand = { brand = it },
+                                onPickLogo = { logoPicker.launch(arrayOf("image/*")) },
+                                onBack = { screen = "studio" },
+                                onOpenChat = { screen = "chat" }
+                            )
+                        }
+                        "settings" -> {
+                            BackHandler { screen = "studio" }
+                            PostSettingsScreen(
+                                doc = doc,
+                                onDoc = { updateDoc(it) },
+                                brand = brand,
+                                onBrand = { brand = it },
+                                onOpenChat = { screen = "chat" },
+                                onOpenQa = { screen = "qa" },
+                                onOpenBatch = { screen = "batch" },
+                                onOpenInbox = { inboxBackTo = "settings"; screen = "inbox" },
+                                onOpenBrand = { screen = "brand" }
+                            )
+                        }
+                        else -> {
+                            var lastBackPressMs by remember { mutableStateOf(0L) }
+                            BackHandler(enabled = true) {
+                                val now = android.os.SystemClock.elapsedRealtime()
+                                if (now - lastBackPressMs < 2000L) {
+                                    (context as? android.app.Activity)?.finish()
+                                } else {
+                                    lastBackPressMs = now
+                                    Toast.makeText(context, "Press back again to exit", Toast.LENGTH_SHORT).show()
+                                }
+                            }
+                            PostStudioScreen(
+                                doc = doc,
+                                onDoc = { updateDoc(it) },
+                                brand = brand,
+                                library = library,
+                                onBrand = { brand = it },
+                                onPickPhoto = { photoPicker.launch(arrayOf("image/*")) },
+                                onPickBackgroundPhoto = { backgroundPhotoPicker.launch(arrayOf("image/*")) },
+                                onPickLogo = { logoPicker.launch(arrayOf("image/*")) },
+                                onOpenBrand = { screen = "brand" },
+                                edited = PostDrafts.isEdited(doc),
+                                onReset = { resetCurrent() },
+                                onBringWords = if (library.lastWords.isNotEmpty()) bringWords else null,
+                                bookmarked = doc.templateId in library.bookmarks,
+                                onToggleBookmark = { toggleBookmark(doc.templateId) },
+                                onOpenLibrary = {
+                                    saveOpenDraft()
+                                    libSize = doc.size
+                                    screen = "library"
+                                },
+                                onOpenBatch = { screen = "batch" },
+                                onOpenInbox = { inboxBackTo = "studio"; screen = "inbox" },
+                                onOpenQa = { screen = "qa" },
+                                canUndo = undoStack.isNotEmpty(),
+                                onUndo = { performUndo() }
+                            )
+                        }
                     }
                 }
                 SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter).padding(bottom = 8.dp))

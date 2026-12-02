@@ -4,10 +4,15 @@ import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.util.LruCache
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -29,7 +34,6 @@ import androidx.compose.material.icons.outlined.ArrowBack
 import androidx.compose.material.icons.outlined.Bookmark
 import androidx.compose.material.icons.outlined.BookmarkBorder
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Scaffold
@@ -42,6 +46,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
@@ -128,12 +133,16 @@ fun PostLibraryScreen(
         ) { padding ->
             Column(Modifier.fillMaxSize().padding(padding)) {
                 Row(
-                    Modifier.fillMaxWidth().padding(horizontal = 12.dp),
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     PostSize.values().forEach { s ->
-                        FilterChip(selected = size == s, onClick = { onSize(s) }, label = { Text(s.label, fontSize = 12.sp) })
+                        CompactChip(
+                            label = s.label,
+                            selected = size == s,
+                            onClick = { onSize(s) }
+                        )
                     }
                 }
                 LazyColumn(
@@ -208,38 +217,78 @@ private fun LibraryCard(
     onToggleBookmark: () -> Unit
 ) {
     val context = LocalContext.current
+    @Suppress("ProduceStateDoesNotAssignValue")
     val thumb by produceState<Bitmap?>(null, spec.id, size, brand, editedAt) {
-        value = withContext(Dispatchers.IO) { PostThumbs.get(context, spec, size, brand, editedAt) }
+        this.value = withContext(Dispatchers.IO) { PostThumbs.get(context, spec, size, brand, editedAt) }
     }
     val bmp = thumb
     val thumbH = 150.dp
-    val ratio = if (bmp != null) bmp.width.toFloat() / bmp.height else size.width.toFloat() / size.height
-    val shape = RoundedCornerShape(12.dp)
-    Column(Modifier.width(thumbH * ratio).clickable(onClick = onOpen)) {
+    val targetRatio = if (bmp != null) bmp.width.toFloat() / bmp.height else size.width.toFloat() / size.height
+    val ratio by animateFloatAsState(
+        targetValue = targetRatio,
+        animationSpec = IosMotion.fluidSpring(),
+        label = "libCardRatio"
+    )
+    val bookmarkScale by animateFloatAsState(
+        targetValue = if (bookmarked) 1.15f else 1f,
+        animationSpec = IosMotion.bouncySpring(),
+        label = "libBookmarkScale"
+    )
+    val shape = RoundedCornerShape(14.dp)
+    Column(
+        Modifier
+            .width(thumbH * ratio)
+            .iosBounceClick(pressedScale = 0.95f, onClick = onOpen)
+    ) {
         Box(
-            Modifier.width(thumbH * ratio).height(thumbH).clip(shape)
+            Modifier
+                .width(thumbH * ratio)
+                .height(thumbH)
+                .clip(shape)
                 .background(PostPalette.Surface)
                 .border(1.dp, PostPalette.Line, shape)
         ) {
-            if (bmp != null) {
-                Image(
-                    bitmap = bmp.asImageBitmap(),
-                    contentDescription = spec.name,
-                    modifier = Modifier.fillMaxSize(),
-                    contentScale = ContentScale.Crop
-                )
+            androidx.compose.animation.AnimatedVisibility(
+                visible = bmp != null && !bmp.isRecycled,
+                enter = fadeIn(tween(200)) + scaleIn(tween(200), initialScale = 0.96f),
+                exit = fadeOut(tween(120))
+            ) {
+                if (bmp != null && !bmp.isRecycled) {
+                    Image(
+                        bitmap = bmp.asImageBitmap(),
+                        contentDescription = spec.name,
+                        modifier = Modifier.fillMaxSize(),
+                        contentScale = ContentScale.Crop
+                    )
+                }
             }
             if (editedAt != null) {
                 Box(
-                    Modifier.align(Alignment.TopStart).padding(8.dp).size(10.dp)
-                        .clip(CircleShape).background(PostPalette.Gold)
+                    Modifier
+                        .align(Alignment.TopStart)
+                        .padding(8.dp)
+                        .size(10.dp)
+                        .clip(CircleShape)
+                        .background(PostPalette.Gold)
                 )
             }
-            IconButton(onClick = onToggleBookmark, modifier = Modifier.align(Alignment.TopEnd).size(44.dp)) {
+            Box(
+                modifier = Modifier
+                    .align(Alignment.TopEnd)
+                    .padding(6.dp)
+                    .size(32.dp)
+                    .clip(CircleShape)
+                    .background(PostPalette.Ink.copy(alpha = 0.45f))
+                    .iosBounceClick(pressedScale = 0.84f, onClick = onToggleBookmark),
+                contentAlignment = Alignment.Center
+            ) {
                 Icon(
                     if (bookmarked) Icons.Outlined.Bookmark else Icons.Outlined.BookmarkBorder,
                     contentDescription = if (bookmarked) "Remove from Saved" else "Save template",
-                    tint = if (bookmarked) PostPalette.Gold else PostPalette.Text
+                    tint = if (bookmarked) PostPalette.Gold else PostPalette.Text,
+                    modifier = Modifier
+                        .size(18.dp)
+                        .scale(bookmarkScale)
                 )
             }
         }
@@ -254,3 +303,4 @@ private fun LibraryCard(
         )
     }
 }
+

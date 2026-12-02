@@ -168,7 +168,22 @@ enum class DecorShape {
     ISOMETRIC_SPIRAL_MONOGRAPH,
     SPATIAL_GLASS_ORBIT,
     SOLARI_SPLIT_FLAP_BOARD,
-    COLLECTOR_SLIPCASE_FOIL
+    COLLECTOR_SLIPCASE_FOIL,
+    KNOCKOUT_PORTRAIT_TYPE,
+    TYPOGRAPHIC_FLOOR_SHADOW,
+    TYPOGRAPHIC_TWIN_SHADOW,
+    STROBE_ECHO_TRAIL,
+    ACCORDION_PLEAT_FOLD,
+    CYBERNETIC_SPLIT_MASK,
+    INFINITE_WORD_CORRIDOR,
+    ZERO_GRAVITY_GLASS_SHARDS,
+    THERMAL_REALITY_STRIP,
+    ALTERNATING_STRIP_WEAVE,
+    FLASHLIGHT_TEXT_CONE,
+    ASPHALT_PERSPECTIVE_CROSSWALK,
+    SONIC_BOOM_SHOCKWAVE,
+    FORENSIC_CALLOUT_SATELLITES,
+    CONTOUR_BENDING_WAVE_WORDS
 }
 
 enum class DecorLayer {
@@ -456,7 +471,22 @@ class PostTemplateSpec(
                         it.shape == DecorShape.CHIAROSCURO_RIM_REVEAL ||
                         it.shape == DecorShape.CHROMATIC_LENTICULAR_LOUVERS ||
                         it.shape == DecorShape.BRUTALIST_RISO_ZINE ||
-                        it.shape == DecorShape.ISOMETRIC_SPIRAL_MONOGRAPH
+                        it.shape == DecorShape.ISOMETRIC_SPIRAL_MONOGRAPH ||
+                        it.shape == DecorShape.KNOCKOUT_PORTRAIT_TYPE ||
+                        it.shape == DecorShape.TYPOGRAPHIC_FLOOR_SHADOW ||
+                        it.shape == DecorShape.TYPOGRAPHIC_TWIN_SHADOW ||
+                        it.shape == DecorShape.STROBE_ECHO_TRAIL ||
+                        it.shape == DecorShape.ACCORDION_PLEAT_FOLD ||
+                        it.shape == DecorShape.CYBERNETIC_SPLIT_MASK ||
+                        it.shape == DecorShape.INFINITE_WORD_CORRIDOR ||
+                        it.shape == DecorShape.ZERO_GRAVITY_GLASS_SHARDS ||
+                        it.shape == DecorShape.THERMAL_REALITY_STRIP ||
+                        it.shape == DecorShape.ALTERNATING_STRIP_WEAVE ||
+                        it.shape == DecorShape.FLASHLIGHT_TEXT_CONE ||
+                        it.shape == DecorShape.ASPHALT_PERSPECTIVE_CROSSWALK ||
+                        it.shape == DecorShape.SONIC_BOOM_SHOCKWAVE ||
+                        it.shape == DecorShape.FORENSIC_CALLOUT_SATELLITES ||
+                        it.shape == DecorShape.CONTOUR_BENDING_WAVE_WORDS
                 } -> 1
                 else -> 0
             }

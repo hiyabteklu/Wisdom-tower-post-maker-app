@@ -1,11 +1,24 @@
 package com.wisdomtower.post
 
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.waitForUpOrCancellation
 import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -20,7 +33,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.ExpandLess
 import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Slider
@@ -29,21 +41,132 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.composed
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.draw.scale
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+
+/**
+ * Shared iOS-tuned spring specifications and tactile press-bounce modifiers.
+ */
+internal object IosMotion {
+    fun <T> snappySpring() = spring<T>(
+        dampingRatio = 0.78f,
+        stiffness = 520f
+    )
+
+    fun <T> fluidSpring() = spring<T>(
+        dampingRatio = 0.84f,
+        stiffness = 380f
+    )
+
+    fun <T> bouncySpring() = spring<T>(
+        dampingRatio = 0.64f,
+        stiffness = 540f
+    )
+}
+
+/**
+ * Gives any interactive surface an authentic iOS spring scale-down on touch down and bouncy release,
+ * with subtle haptic tick feedback on click.
+ */
+internal fun Modifier.iosBounceClick(
+    enabled: Boolean = true,
+    pressedScale: Float = 0.94f,
+    haptic: Boolean = true,
+    onClick: () -> Unit
+): Modifier = composed {
+    var isPressed by remember { mutableStateOf(false) }
+    val haptics = LocalHapticFeedback.current
+    val scale by animateFloatAsState(
+        targetValue = if (isPressed && enabled) pressedScale else 1f,
+        animationSpec = if (isPressed) {
+            spring(dampingRatio = 0.85f, stiffness = 700f)
+        } else {
+            spring(dampingRatio = 0.62f, stiffness = 480f)
+        },
+        label = "iosPressScale"
+    )
+    this
+        .graphicsLayer {
+            scaleX = scale
+            scaleY = scale
+        }
+        .pointerInput(enabled) {
+            if (!enabled) return@pointerInput
+            while (true) {
+                awaitPointerEventScope {
+                    awaitFirstDown(requireUnconsumed = false)
+                    isPressed = true
+                    waitForUpOrCancellation()
+                    isPressed = false
+                }
+            }
+        }
+        .clickable(
+            enabled = enabled,
+            interactionSource = remember { MutableInteractionSource() },
+            indication = null
+        ) {
+            if (haptic) {
+                runCatching { haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove) }
+            }
+            onClick()
+        }
+}
+
+/**
+ * Adds tactile iOS press-down scale feedback without overriding an existing clickable modifier.
+ */
+internal fun Modifier.iosPressScale(
+    enabled: Boolean = true,
+    pressedScale: Float = 0.95f
+): Modifier = composed {
+    var isPressed by remember { mutableStateOf(false) }
+    val scale by animateFloatAsState(
+        targetValue = if (isPressed && enabled) pressedScale else 1f,
+        animationSpec = if (isPressed) {
+            spring(dampingRatio = 0.85f, stiffness = 700f)
+        } else {
+            spring(dampingRatio = 0.62f, stiffness = 480f)
+        },
+        label = "iosTouchScale"
+    )
+    this
+        .graphicsLayer {
+            scaleX = scale
+            scaleY = scale
+        }
+        .pointerInput(enabled) {
+            if (!enabled) return@pointerInput
+            while (true) {
+                awaitPointerEventScope {
+                    awaitFirstDown(requireUnconsumed = false)
+                    isPressed = true
+                    waitForUpOrCancellation()
+                    isPressed = false
+                }
+            }
+        }
+}
 
 /** Small shared controls used by the studio, the brand screen and the footer editor. */
 
@@ -102,7 +225,7 @@ internal fun Modifier.horizontalScrollWithFade(
     .horizontalScroll(scrollState)
 
 /**
- * Compact 32dp-high chip with 12sp text and optional icon.
+ * Compact 34dp-high chip with iOS spring color morphing and tactile press-bounce feedback.
  * Tested for 360dp phones with large font scaling: single-line with ellipsis so text is never clipped.
  */
 @Composable
@@ -114,16 +237,40 @@ internal fun CompactChip(
     accent: Color = PostPalette.Mint,
     onClick: () -> Unit
 ) {
-    val bg = if (selected) accent else PostPalette.Raised
-    val fg = if (selected) Color(0xFF051817) else PostPalette.Text
-    val iconTint = if (selected) Color(0xFF051817) else PostPalette.Muted
+    val bg by animateColorAsState(
+        targetValue = if (selected) accent else PostPalette.Raised,
+        animationSpec = tween(durationMillis = 200),
+        label = "chipBg"
+    )
+    val fg by animateColorAsState(
+        targetValue = if (selected) Color(0xFF051817) else PostPalette.Text,
+        animationSpec = tween(durationMillis = 200),
+        label = "chipFg"
+    )
+    val iconTint by animateColorAsState(
+        targetValue = if (selected) Color(0xFF051817) else PostPalette.Muted,
+        animationSpec = tween(durationMillis = 200),
+        label = "chipIcon"
+    )
+    val borderColor by animateColorAsState(
+        targetValue = if (selected) accent else PostPalette.Line,
+        animationSpec = tween(durationMillis = 200),
+        label = "chipBorder"
+    )
+    val selectedScale by animateFloatAsState(
+        targetValue = if (selected) 1.02f else 1f,
+        animationSpec = IosMotion.bouncySpring(),
+        label = "chipSelScale"
+    )
+    val shape = RoundedCornerShape(10.dp)
     Row(
         modifier = modifier
+            .scale(selectedScale)
             .height(34.dp)
-            .clip(RoundedCornerShape(8.dp))
+            .clip(shape)
             .background(bg)
-            .border(1.dp, if (selected) accent else PostPalette.Line, RoundedCornerShape(8.dp))
-            .clickable(onClick = onClick)
+            .border(1.dp, borderColor, shape)
+            .iosBounceClick(pressedScale = 0.93f, onClick = onClick)
             .padding(horizontal = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(5.dp)
@@ -148,7 +295,7 @@ internal fun CompactChip(
 }
 
 /**
- * Compact 32dp-high action button with 12sp text and optional icon.
+ * Compact 32dp-high action button with iOS tactile spring bounce and smooth color transitions.
  */
 @Composable
 internal fun CompactButton(
@@ -159,27 +306,36 @@ internal fun CompactButton(
     enabled: Boolean = true,
     onClick: () -> Unit
 ) {
-    val bg = when {
-        !enabled -> PostPalette.Raised.copy(alpha = 0.45f)
-        primary -> PostPalette.Mint
-        else -> PostPalette.Raised
-    }
-    val fg = when {
-        !enabled -> PostPalette.Muted.copy(alpha = 0.45f)
-        primary -> Color(0xFF062118)
-        else -> PostPalette.Text
-    }
+    val bg by animateColorAsState(
+        targetValue = when {
+            !enabled -> PostPalette.Raised.copy(alpha = 0.45f)
+            primary -> PostPalette.Mint
+            else -> PostPalette.Raised
+        },
+        animationSpec = tween(durationMillis = 180),
+        label = "btnBg"
+    )
+    val fg by animateColorAsState(
+        targetValue = when {
+            !enabled -> PostPalette.Muted.copy(alpha = 0.45f)
+            primary -> Color(0xFF062118)
+            else -> PostPalette.Text
+        },
+        animationSpec = tween(durationMillis = 180),
+        label = "btnFg"
+    )
+    val shape = RoundedCornerShape(10.dp)
     Row(
         modifier = modifier
             .height(32.dp)
-            .clip(RoundedCornerShape(8.dp))
+            .clip(shape)
             .background(bg)
             .border(
                 width = 1.dp,
                 color = if (primary) PostPalette.Mint else PostPalette.Line,
-                shape = RoundedCornerShape(8.dp)
+                shape = shape
             )
-            .clickable(enabled = enabled, onClick = onClick)
+            .iosBounceClick(enabled = enabled, pressedScale = 0.94f, onClick = onClick)
             .padding(horizontal = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.Center
@@ -204,7 +360,7 @@ internal fun CompactButton(
 }
 
 /**
- * Small section header that can fold up/down to keep controls organized and compact.
+ * Small section header that smoothly folds up/down with iOS spring physics and animated chevron rotation.
  */
 @Composable
 internal fun FoldableSection(
@@ -214,18 +370,24 @@ internal fun FoldableSection(
     content: @Composable () -> Unit
 ) {
     var open by rememberSaveable(title) { mutableStateOf(initiallyOpen) }
+    val chevronRotation by animateFloatAsState(
+        targetValue = if (open) 180f else 0f,
+        animationSpec = IosMotion.snappySpring(),
+        label = "chevronRot"
+    )
+    val shape = RoundedCornerShape(10.dp)
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(8.dp))
+            .clip(shape)
             .background(PostPalette.Card)
-            .border(1.dp, PostPalette.Line, RoundedCornerShape(8.dp))
+            .border(1.dp, PostPalette.Line, shape)
     ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(32.dp)
-                .clickable { open = !open }
+                .height(34.dp)
+                .iosBounceClick(pressedScale = 0.98f) { open = !open }
                 .padding(horizontal = 10.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceBetween
@@ -250,13 +412,29 @@ internal fun FoldableSection(
                 )
             }
             Icon(
-                imageVector = if (open) Icons.Default.ExpandLess else Icons.Default.ExpandMore,
+                imageVector = Icons.Default.ExpandMore,
                 contentDescription = if (open) "Collapse" else "Expand",
                 tint = PostPalette.Muted,
-                modifier = Modifier.size(16.dp)
+                modifier = Modifier
+                    .size(16.dp)
+                    .graphicsLayer { rotationZ = chevronRotation }
             )
         }
-        AnimatedVisibility(visible = open) {
+        AnimatedVisibility(
+            visible = open,
+            enter = expandVertically(
+                animationSpec = spring(
+                    dampingRatio = Spring.DampingRatioLowBouncy,
+                    stiffness = Spring.StiffnessMediumLow
+                )
+            ) + fadeIn(tween(180)),
+            exit = shrinkVertically(
+                animationSpec = spring(
+                    dampingRatio = Spring.DampingRatioNoBouncy,
+                    stiffness = Spring.StiffnessMedium
+                )
+            ) + fadeOut(tween(140))
+        ) {
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -270,9 +448,7 @@ internal fun FoldableSection(
 }
 
 /**
- * A color control made of tappable color circles (no hex code box). It keeps its old name and parameters so every screen that used the
- * hex box now shows circles. The current color is shown first (and selected) even when it is not in the standard list, so a brand color
- * is never lost. Tapping a circle reports the color as #RRGGBB.
+ * A color control made of tappable color circles (no hex code box).
  */
 @Composable
 internal fun PostHexField(label: String, value: String, modifier: Modifier = Modifier, onValid: (String) -> Unit) {
@@ -293,15 +469,33 @@ internal fun PostHexField(label: String, value: String, modifier: Modifier = Mod
     }
 }
 
-/** A round 28dp color choice. A null hex draws the "automatic" swatch. */
+/** A round 28dp color choice with iOS spring pop when selected. A null hex draws the "automatic" swatch. */
 @Composable
 internal fun PostSwatch(hex: String?, selected: Boolean, onClick: () -> Unit) {
     val fill = hex?.let { runCatching { Color(android.graphics.Color.parseColor(it)) }.getOrNull() }
+    val scale by animateFloatAsState(
+        targetValue = if (selected) 1.12f else 1f,
+        animationSpec = IosMotion.bouncySpring(),
+        label = "swatchScale"
+    )
+    val borderW by animateDpAsState(
+        targetValue = if (selected) 2.5.dp else 1.dp,
+        animationSpec = IosMotion.snappySpring(),
+        label = "swatchBorderW"
+    )
+    val borderColor by animateColorAsState(
+        targetValue = if (selected) PostPalette.Mint else PostPalette.Line,
+        animationSpec = tween(180),
+        label = "swatchBorderColor"
+    )
     Box(
-        Modifier.size(28.dp).clip(CircleShape)
+        Modifier
+            .scale(scale)
+            .size(28.dp)
+            .clip(CircleShape)
             .background(fill ?: PostPalette.Raised)
-            .border(if (selected) 2.5.dp else 1.dp, if (selected) PostPalette.Mint else PostPalette.Line, CircleShape)
-            .clickable(onClick = onClick),
+            .border(borderW, borderColor, CircleShape)
+            .iosBounceClick(pressedScale = 0.86f, onClick = onClick),
         contentAlignment = Alignment.Center
     ) {
         if (hex == null) Text("A", fontSize = 11.sp, color = PostPalette.Text, fontWeight = FontWeight.Bold)
@@ -352,7 +546,11 @@ internal fun PostLabeledSlider(
 @Composable
 internal fun PostSwitchRow(label: String, checked: Boolean, onChange: (Boolean) -> Unit) {
     Row(
-        Modifier.fillMaxWidth().height(32.dp),
+        Modifier
+            .fillMaxWidth()
+            .height(34.dp)
+            .clip(RoundedCornerShape(8.dp))
+            .iosBounceClick(pressedScale = 0.98f) { onChange(!checked) },
         verticalAlignment = Alignment.CenterVertically
     ) {
         Text(
@@ -366,3 +564,4 @@ internal fun PostSwitchRow(label: String, checked: Boolean, onChange: (Boolean) 
         Switch(checked = checked, onCheckedChange = onChange)
     }
 }
+

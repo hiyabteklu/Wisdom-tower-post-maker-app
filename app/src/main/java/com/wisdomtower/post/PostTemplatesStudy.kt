@@ -168,22 +168,26 @@ internal val StudyTemplates: List<PostTemplateSpec> = listOf(
         build = ::stListLayout
     ),
 
-    stTemplate(
+    // 3. study-define (51/70) — Idea 14: Moody B&W Base + 3 Floating Full-Color Zoom Loupes with Micro-Labels ("Forensic Callout Satellites")
+    PostTemplateSpec(
         id = "study-define",
-        name = "Cornell graph grid",
-        samples = mapOf(
-            PostSlots.EYEBROW to "KEY DEFINITION",
-            PostSlots.HEADLINE to "Simple Harmonic Motion",
-            PostSlots.BODY to "Periodic oscillation where restoring force is directly proportional to displacement and acts toward equilibrium: F = -kx.",
-            PostSlots.LIST to "Angular frequency: ω = √(k/m)\nPeriod of oscillation: T = 2π√(m/k)\nMax acceleration: a_max = ω^2 A at extreme turning points",
-            PostSlots.BUTTON to "REMEMBER: acceleration is zero at equilibrium"
+        name = "Forensic Zoom Loupes",
+        family = CHAPTER_FAMILY,
+        slots = listOf(PostSlots.WORD, PostSlots.EYEBROW, PostSlots.HEADLINE, PostSlots.BODY, PostSlots.BUTTON),
+        sample = mapOf(
+            PostSlots.WORD to "CORE FOCUS",
+            PostSlots.EYEBROW to "PRECISION OPTICS",
+            PostSlots.HEADLINE to "EVERY DETAIL IN FULL COLOR.",
+            PostSlots.BODY to "Moody monochrome base image with three floating 1.5x optical zoom loupes revealing full-color details and micro-callout tags.",
+            PostSlots.BUTTON to "VERIFIED PROOF"
         ),
         looks = listOf(
-            TemplateLook("Cyan Engineering", "#0284C7", "#F2F8FC", PostBase.LIGHT),
-            TemplateLook("Blueprint Ice", "#2563EB", "#ECF4FF", PostBase.LIGHT),
-            TemplateLook("Dark CAD Grid", "#38BDF8", "#0B1528", PostBase.DARK)
+            TemplateLook("Forensic cyan", "#38BDF8", "#050A14", PostBase.DARK),
+            TemplateLook("Optical amber", "#F59E0B", "#070910", PostBase.DARK),
+            TemplateLook("Emerald lens", "#10B981", "#040E0A", PostBase.DARK),
+            TemplateLook("Crimson loupe", "#F43F5E", "#0E0508", PostBase.DARK)
         ),
-        build = ::stDefineLayout
+        layout = ::stDefineLayout
     ),
 
     stTemplate(
@@ -272,25 +276,59 @@ private fun stListLayout(size: PostSize): TemplateLayout {
     return stPaperLayout(size, slots)
 }
 
-private fun stDefineLayout(size: PostSize): TemplateLayout {
-    val slots = size.stPick(
-        listOf(
-            stText(PostSlots.EYEBROW, .056f, .08f, .92f, .04f, .027f, PostFont.BOLD, PostTone.RED, caps = true),
-            stText(PostSlots.HEADLINE, .056f, .14f, .92f, .12f, .092f, PostFont.DISPLAY, PostTone.BLUE),
-            stText(PostSlots.BODY, .056f, .28f, .92f, .20f, .040f, PostFont.REGULAR, PostTone.TEXT),
-            stList(PostSlots.LIST, .056f, .50f, .92f, .32f, .038f, PostFont.REGULAR, PostTone.TEXT, ListStyle.DOT),
-            stText(PostSlots.BUTTON, .056f, .84f, .92f, .08f, .033f, PostFont.BOLD, PostTone.ACCENT)
+private fun stDefineLayout(size: PostSize): TemplateLayout = size.pick3(
+    story = TemplateLayout(
+        base = PostBase.DARK,
+        backdrop = Backdrop.SPOT,
+        logoAnchor = LogoAnchor.TOP_RIGHT,
+        decor = listOf(
+            DecorBox(DecorShape.FORENSIC_CALLOUT_SATELLITES, 0.05f, 0.09f, 0.90f, 0.56f, PostTone.ACCENT, panel = true),
+            DecorBox(DecorShape.CARD, 0.06f, 0.67f, 0.88f, 0.22f, PostTone.DEEP, alpha = 238, panel = true),
+            DecorBox(DecorShape.BAR, 0.06f, 0.67f, 0.88f, 0.008f, PostTone.ACCENT, panel = true)
         ),
-        listOf(
-            stText(PostSlots.EYEBROW, .056f, .08f, .92f, .03f, .027f, PostFont.BOLD, PostTone.RED, caps = true),
-            stText(PostSlots.HEADLINE, .056f, .13f, .92f, .10f, .100f, PostFont.DISPLAY, PostTone.BLUE),
-            stText(PostSlots.BODY, .056f, .25f, .92f, .22f, .041f, PostFont.REGULAR, PostTone.TEXT),
-            stList(PostSlots.LIST, .056f, .49f, .92f, .34f, .039f, PostFont.REGULAR, PostTone.TEXT, ListStyle.DOT),
-            stText(PostSlots.BUTTON, .056f, .85f, .92f, .06f, .030f, PostFont.BOLD, PostTone.ACCENT)
+        slots = listOf(
+            SlotBox(PostSlots.WORD, 0.08f, 0.14f, 0.40f, 0.10f, size = 32f, font = PostFont.BOLD, tone = PostTone.ACCENT, caps = true, drawnByDecor = true),
+            SlotBox(PostSlots.EYEBROW, 0.50f, 0.26f, 0.40f, 0.10f, size = 32f, font = PostFont.BOLD, tone = PostTone.LIGHT, caps = true, drawnByDecor = true),
+            SlotBox(PostSlots.BUTTON, 0.10f, 0.48f, 0.40f, 0.10f, size = 32f, font = PostFont.BOLD, tone = PostTone.ACCENT, caps = true, drawnByDecor = true),
+            SlotBox(PostSlots.HEADLINE, 0.10f, 0.695f, 0.80f, 0.092f, size = 56f, font = PostFont.DISPLAY, tone = PostTone.LIGHT, caps = true, fit = FitMode.FILL, anchor = VAnchor.CENTER, leading = 0.96f),
+            SlotBox(PostSlots.BODY, 0.10f, 0.798f, 0.80f, 0.068f, size = 30f, font = PostFont.REGULAR, tone = PostTone.LIGHT, fit = FitMode.FILL, anchor = VAnchor.TOP, leading = 1.15f)
+        )
+    ),
+    standard = TemplateLayout(
+        base = PostBase.DARK,
+        backdrop = Backdrop.SPOT,
+        logoAnchor = LogoAnchor.TOP_RIGHT,
+        decor = listOf(
+            DecorBox(DecorShape.FORENSIC_CALLOUT_SATELLITES, 0.05f, 0.08f, 0.90f, 0.56f, PostTone.ACCENT, panel = true),
+            DecorBox(DecorShape.CARD, 0.06f, 0.66f, 0.88f, 0.22f, PostTone.DEEP, alpha = 238, panel = true),
+            DecorBox(DecorShape.BAR, 0.06f, 0.66f, 0.88f, 0.008f, PostTone.ACCENT, panel = true)
+        ),
+        slots = listOf(
+            SlotBox(PostSlots.WORD, 0.08f, 0.14f, 0.40f, 0.10f, size = 32f, font = PostFont.BOLD, tone = PostTone.ACCENT, caps = true, drawnByDecor = true),
+            SlotBox(PostSlots.EYEBROW, 0.50f, 0.26f, 0.40f, 0.10f, size = 32f, font = PostFont.BOLD, tone = PostTone.LIGHT, caps = true, drawnByDecor = true),
+            SlotBox(PostSlots.BUTTON, 0.10f, 0.48f, 0.40f, 0.10f, size = 32f, font = PostFont.BOLD, tone = PostTone.ACCENT, caps = true, drawnByDecor = true),
+            SlotBox(PostSlots.HEADLINE, 0.10f, 0.685f, 0.80f, 0.095f, size = 56f, font = PostFont.DISPLAY, tone = PostTone.LIGHT, caps = true, fit = FitMode.FILL, anchor = VAnchor.CENTER, leading = 0.96f),
+            SlotBox(PostSlots.BODY, 0.10f, 0.790f, 0.80f, 0.070f, size = 30f, font = PostFont.REGULAR, tone = PostTone.LIGHT, fit = FitMode.FILL, anchor = VAnchor.TOP, leading = 1.15f)
+        )
+    ),
+    wide = TemplateLayout(
+        base = PostBase.DARK,
+        backdrop = Backdrop.SPOT,
+        logoAnchor = LogoAnchor.TOP_RIGHT,
+        decor = listOf(
+            DecorBox(DecorShape.FORENSIC_CALLOUT_SATELLITES, 0.04f, 0.09f, 0.49f, 0.80f, PostTone.ACCENT, panel = true),
+            DecorBox(DecorShape.CARD, 0.55f, 0.15f, 0.40f, 0.70f, PostTone.DEEP, alpha = 238, panel = true),
+            DecorBox(DecorShape.BAR, 0.55f, 0.15f, 0.40f, 0.009f, PostTone.ACCENT, panel = true)
+        ),
+        slots = listOf(
+            SlotBox(PostSlots.WORD, 0.06f, 0.14f, 0.22f, 0.10f, size = 32f, font = PostFont.BOLD, tone = PostTone.ACCENT, caps = true, drawnByDecor = true),
+            SlotBox(PostSlots.EYEBROW, 0.28f, 0.28f, 0.22f, 0.10f, size = 32f, font = PostFont.BOLD, tone = PostTone.LIGHT, caps = true, drawnByDecor = true),
+            SlotBox(PostSlots.BUTTON, 0.06f, 0.56f, 0.22f, 0.10f, size = 32f, font = PostFont.BOLD, tone = PostTone.ACCENT, caps = true, drawnByDecor = true),
+            SlotBox(PostSlots.HEADLINE, 0.58f, 0.24f, 0.34f, 0.32f, size = 62f, font = PostFont.DISPLAY, tone = PostTone.LIGHT, caps = true, fit = FitMode.FILL, anchor = VAnchor.CENTER, leading = 0.96f),
+            SlotBox(PostSlots.BODY, 0.58f, 0.60f, 0.34f, 0.18f, size = 30f, font = PostFont.REGULAR, tone = PostTone.LIGHT, fit = FitMode.FILL, anchor = VAnchor.TOP, leading = 1.15f)
         )
     )
-    return stPaperLayout(size, slots)
-}
+)
 
 private fun stChecklistLayout(size: PostSize): TemplateLayout {
     val slots = size.stPick(

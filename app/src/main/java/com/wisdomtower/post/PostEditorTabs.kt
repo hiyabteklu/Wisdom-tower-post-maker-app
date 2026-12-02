@@ -5,6 +5,19 @@ import android.util.LruCache
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -50,11 +63,13 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.Dispatchers
@@ -243,40 +258,67 @@ internal fun TemplateStrip(
                 ) {
                     "${spec.id}:${doc.size.name}:${heroWord.hashCode()}:${brand.primaryHex}:${brand.darkHex}:${brand.globalThemeId}:${brand.logoStamp}:${doc.photoUri}:${doc.secondaryPhotoUri}:${doc.tertiaryPhotoUri}:${doc.quaternaryPhotoUri}"
                 }
+                @Suppress("ProduceStateDoesNotAssignValue")
                 val thumbBmp by produceState<Bitmap?>(StripThumbCache.get(thumbKey), thumbKey) {
-                    if (value != null) return@produceState
-                    delay(35)
-                    val bmp = StripThumbCache.semaphore.withPermit {
-                        StripThumbCache.get(thumbKey) ?: withContext(Dispatchers.Default) {
-                            runCatching {
-                                val tDoc = PostDrafts.factory(spec.id, doc.size).copy(
-                                    texts = PostSlots.withDerivedSlots(doc.texts, spec.slots),
-                                    photoUri = doc.photoUri,
-                                    secondaryPhotoUri = doc.secondaryPhotoUri,
-                                    tertiaryPhotoUri = doc.tertiaryPhotoUri,
-                                    quaternaryPhotoUri = doc.quaternaryPhotoUri
-                                )
-                                PostRenderer.thumbnail(context, tDoc, brand, 168).bitmap
-                            }.getOrNull()
+                    val cached = StripThumbCache.get(thumbKey)
+                    if (cached != null) {
+                        this.value = cached
+                    } else {
+                        delay(35)
+                        val bmp = StripThumbCache.semaphore.withPermit {
+                            StripThumbCache.get(thumbKey) ?: withContext(Dispatchers.Default) {
+                                runCatching {
+                                    val tDoc = PostDrafts.factory(spec.id, doc.size).copy(
+                                        texts = PostSlots.withDerivedSlots(doc.texts, spec.slots),
+                                        photoUri = doc.photoUri,
+                                        secondaryPhotoUri = doc.secondaryPhotoUri,
+                                        tertiaryPhotoUri = doc.tertiaryPhotoUri,
+                                        quaternaryPhotoUri = doc.quaternaryPhotoUri
+                                    )
+                                    PostRenderer.thumbnail(context, tDoc, brand, 168).bitmap
+                                }.getOrNull()
+                            }
                         }
-                    }
-                    if (bmp != null) {
-                        StripThumbCache.put(thumbKey, bmp)
-                        value = bmp
+                        if (bmp != null) {
+                            StripThumbCache.put(thumbKey, bmp)
+                        }
+                        this.value = bmp
                     }
                 }
 
+                val cardScale by animateFloatAsState(
+                    targetValue = if (isSelected) 1.03f else 1f,
+                    animationSpec = IosMotion.bouncySpring(),
+                    label = "stripCardScale"
+                )
+                val cardBg by animateColorAsState(
+                    targetValue = if (isSelected) PostPalette.Raised else PostPalette.Card,
+                    animationSpec = tween(180),
+                    label = "stripCardBg"
+                )
+                val cardBorderColor by animateColorAsState(
+                    targetValue = if (isSelected) PostPalette.Mint else PostPalette.Line,
+                    animationSpec = tween(180),
+                    label = "stripCardBorderColor"
+                )
+                val cardBorderW by animateDpAsState(
+                    targetValue = if (isSelected) 2.dp else 1.dp,
+                    animationSpec = IosMotion.snappySpring(),
+                    label = "stripCardBorderW"
+                )
+
                 Column(
                     Modifier
+                        .scale(cardScale)
                         .width(104.dp)
                         .clip(shape)
-                        .background(if (isSelected) PostPalette.Raised else PostPalette.Card)
+                        .background(cardBg)
                         .border(
-                            width = if (isSelected) 2.dp else 1.dp,
-                            color = if (isSelected) PostPalette.Mint else PostPalette.Line,
+                            width = cardBorderW,
+                            color = cardBorderColor,
                             shape = shape
                         )
-                        .clickable {
+                        .iosBounceClick(pressedScale = 0.94f) {
                             val nextTexts = PostSlots.withDerivedSlots(doc.texts, spec.slots)
                             onDoc(
                                 doc.copy(
@@ -298,13 +340,19 @@ internal fun TemplateStrip(
                         contentAlignment = Alignment.Center
                     ) {
                         val b = thumbBmp
-                        if (b != null && !b.isRecycled) {
-                            Image(
-                                bitmap = b.asImageBitmap(),
-                                contentDescription = spec.name,
-                                contentScale = ContentScale.Crop,
-                                modifier = Modifier.fillMaxSize()
-                            )
+                        androidx.compose.animation.AnimatedVisibility(
+                            visible = b != null && !b.isRecycled,
+                            enter = fadeIn(tween(180)) + scaleIn(tween(180), initialScale = 0.96f),
+                            exit = fadeOut(tween(100))
+                        ) {
+                            if (b != null && !b.isRecycled) {
+                                Image(
+                                    bitmap = b.asImageBitmap(),
+                                    contentDescription = spec.name,
+                                    contentScale = ContentScale.Crop,
+                                    modifier = Modifier.fillMaxSize()
+                                )
+                            }
                         }
                     }
                     Text(
@@ -421,7 +469,23 @@ internal fun EditorTabs(
             }
         }
 
-        when (tab) {
+        AnimatedContent(
+            targetState = tab,
+            transitionSpec = {
+                val tabOrder = listOf("template", "words", "style", "photo", "icons")
+                val forward = tabOrder.indexOf(targetState) >= tabOrder.indexOf(initialState)
+                val slideSpring = spring<IntOffset>(dampingRatio = 0.86f, stiffness = 460f)
+                if (forward) {
+                    (slideInHorizontally(slideSpring) { fullW -> (fullW * 0.12f).toInt() } + fadeIn(tween(180))) togetherWith
+                        (slideOutHorizontally(slideSpring) { fullW -> -(fullW * 0.08f).toInt() } + fadeOut(tween(130)))
+                } else {
+                    (slideInHorizontally(slideSpring) { fullW -> -(fullW * 0.12f).toInt() } + fadeIn(tween(180))) togetherWith
+                        (slideOutHorizontally(slideSpring) { fullW -> (fullW * 0.08f).toInt() } + fadeOut(tween(130)))
+                }
+            },
+            label = "editorTabContent"
+        ) { activeTab ->
+        when (activeTab) {
             "template" -> Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 TemplateStrip(
                     doc = doc,
@@ -990,8 +1054,9 @@ internal fun EditorTabs(
                                 for (slotIdx in 0 until slotCount) {
                                     val uri = doc.photoUriAt(slotIdx)
                                     val adj = doc.slotAdjust(slotIdx)
+                                    @Suppress("ProduceStateDoesNotAssignValue")
                                     val slotThumb by produceState<Bitmap?>(null, uri) {
-                                        value = if (uri.isNullOrBlank()) null else withContext(Dispatchers.IO) {
+                                        this.value = if (uri.isNullOrBlank()) null else withContext(Dispatchers.IO) {
                                             PostImageCache.get(context, uri, 160)
                                         }
                                     }
@@ -1173,6 +1238,7 @@ internal fun EditorTabs(
                     onSelect = onSelectIcon
                 )
             }
+        }
         }
         Spacer(Modifier.height(4.dp))
     }

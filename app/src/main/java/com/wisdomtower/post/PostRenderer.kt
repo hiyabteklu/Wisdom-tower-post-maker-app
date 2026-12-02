@@ -390,7 +390,8 @@ object PostRenderer {
                     decor.shape != DecorShape.TORN_ZINE_COLLAGE &&
                     decor.shape != DecorShape.LIQUID_CHROME_SWISS &&
                     decor.shape != DecorShape.CHIAROSCURO_RIM_REVEAL &&
-                    decor.shape != DecorShape.CENSORED_REDACTION_UV
+                    decor.shape != DecorShape.CENSORED_REDACTION_UV &&
+                    decor.shape != DecorShape.KNOCKOUT_PORTRAIT_TYPE
                 ) {
                     drawDecor(context, canvas, doc, layout, decor, tones, w, h, unit, maxDim, brand)
                 }
@@ -403,8 +404,8 @@ object PostRenderer {
 
             val fillSourceBitmap = bgPhotoBitmap ?: mainPhotoBitmap
 
-            // 8. Chapter summaries (`study-*`) use PostStudyGrid
-            if (doc.templateId.startsWith("study-")) {
+            // 8. Chapter summaries (`study-*` paper sheets without custom hero decor) use PostStudyGrid
+            if (doc.templateId.startsWith("study-") && layout.decor.isEmpty()) {
                 val studySlots = layout.slots.filter { it.literal == null }.map { it.slot }.toSet()
                 studySlots.forEach { s ->
                     if (!doc.texts[s].isNullOrBlank()) {
@@ -427,7 +428,10 @@ object PostRenderer {
                 val hasOrbitalHaloFront = layout.decor.any { it.layer == DecorLayer.FRONT_OF_PHOTO && it.shape == DecorShape.ORBITAL_HALO }
                 val hasKineticRibbonFront = layout.decor.any { it.layer == DecorLayer.FRONT_OF_PHOTO && it.shape == DecorShape.KINETIC_RIBBON_WEAVE }
                 val hasDuotoneGel = layout.decor.any { it.shape == DecorShape.DUOTONE_GEL_BEAM }
-                val hasTornZineFront = layout.decor.any { it.layer == DecorLayer.FRONT_OF_PHOTO && it.shape == DecorShape.TORN_ZINE_COLLAGE }
+                val hasTornZineFront = layout.decor.any {
+                    it.layer == DecorLayer.FRONT_OF_PHOTO &&
+                        (it.shape == DecorShape.TORN_ZINE_COLLAGE || it.shape == DecorShape.KNOCKOUT_PORTRAIT_TYPE)
+                }
                 val keepWordInFront = layout.decor.any {
                     it.shape == DecorShape.TORN_ZINE_COLLAGE ||
                         it.shape == DecorShape.BRUTALIST_RISO_ZINE ||
@@ -486,8 +490,13 @@ object PostRenderer {
                     )
                 }
 
-                // Movable BG-removed cutout subject
-                if (hasCutout) {
+                // Movable BG-removed cutout subject (skipped when a split/X-ray/flashlight decor renders the cutout directly with effects)
+                val decorHandlesCutoutDirectly = layout.decor.any {
+                    it.shape == DecorShape.CYBERNETIC_SPLIT_MASK ||
+                        it.shape == DecorShape.THERMAL_REALITY_STRIP ||
+                        it.shape == DecorShape.FLASHLIGHT_TEXT_CONE
+                }
+                if (hasCutout && !decorHandlesCutoutDirectly) {
                     drawCutout(context, canvas, doc, layout, tones, w, h, maxDim)
                 }
 
@@ -531,10 +540,12 @@ object PostRenderer {
                     )
                 }
 
-                // Front Torn-Edge Zine ripped paper lip overlaps the cutout's base so the subject rises out of the tear!
+                // Front Torn-Edge Zine ripped paper lip or Knockout Portrait Type lower rim overlaps the cutout's base!
                 if (hasTornZineFront) {
                     for (decor in layout.decor) {
-                        if (decor.layer == DecorLayer.FRONT_OF_PHOTO && decor.shape == DecorShape.TORN_ZINE_COLLAGE) {
+                        if (decor.layer == DecorLayer.FRONT_OF_PHOTO &&
+                            (decor.shape == DecorShape.TORN_ZINE_COLLAGE || decor.shape == DecorShape.KNOCKOUT_PORTRAIT_TYPE)
+                        ) {
                             drawDecor(context, canvas, doc, layout, decor, tones, w, h, unit, maxDim)
                         }
                     }
@@ -1624,6 +1635,344 @@ object PostRenderer {
                     deepColor = tones.deep,
                     isLightBase = layout.base == PostBase.LIGHT,
                     unit = unit
+                )
+            }
+            DecorShape.KNOCKOUT_PORTRAIT_TYPE -> {
+                val p1 = PostImageCache.get(context, doc.photoUri, maxDim)
+                    ?: PostImageCache.get(context, doc.backgroundPhotoUri, maxDim)
+                val cutBmp = PostImageCache.get(context, doc.cutoutUri, maxDim)
+                PostEditorialKitBatch7.drawKnockoutPortraitType(
+                    context = context,
+                    canvas = canvas,
+                    doc = doc,
+                    rect = rect,
+                    primaryPhoto = p1,
+                    cutoutBitmap = cutBmp,
+                    accentColor = tones.accent,
+                    secondaryColor = tones.secondary,
+                    glowColor = tones.glow,
+                    darkColor = tones.dark,
+                    deepColor = tones.deep,
+                    lightColor = tones.light,
+                    variant = decor.variant,
+                    isFrontPass = decor.layer == DecorLayer.FRONT_OF_PHOTO,
+                    w = w.toFloat(),
+                    h = h.toFloat()
+                )
+            }
+            DecorShape.TYPOGRAPHIC_FLOOR_SHADOW -> {
+                val cutBmp = PostImageCache.get(context, doc.cutoutUri, maxDim)
+                PostEditorialKitBatch7.drawTypographicFloorShadow(
+                    context = context,
+                    canvas = canvas,
+                    doc = doc,
+                    layout = layout,
+                    rect = rect,
+                    cutoutBitmap = cutBmp,
+                    accentColor = tones.accent,
+                    secondaryColor = tones.secondary,
+                    glowColor = tones.glow,
+                    darkColor = tones.dark,
+                    deepColor = tones.deep,
+                    lightColor = tones.light,
+                    variant = decor.variant,
+                    w = w.toFloat(),
+                    h = h.toFloat()
+                )
+            }
+            DecorShape.TYPOGRAPHIC_TWIN_SHADOW -> {
+                val p1 = PostImageCache.get(context, doc.photoUri, maxDim)
+                    ?: PostImageCache.get(context, doc.backgroundPhotoUri, maxDim)
+                val cutBmp = PostImageCache.get(context, doc.cutoutUri, maxDim)
+                PostEditorialKitBatch7.drawTypographicTwinShadow(
+                    context = context,
+                    canvas = canvas,
+                    doc = doc,
+                    layout = layout,
+                    rect = rect,
+                    cutoutBitmap = cutBmp,
+                    primaryPhoto = p1,
+                    accentColor = tones.accent,
+                    secondaryColor = tones.secondary,
+                    glowColor = tones.glow,
+                    darkColor = tones.dark,
+                    deepColor = tones.deep,
+                    lightColor = tones.light,
+                    variant = decor.variant,
+                    w = w.toFloat(),
+                    h = h.toFloat()
+                )
+            }
+            DecorShape.STROBE_ECHO_TRAIL -> {
+                val p1 = PostImageCache.get(context, doc.photoUri, maxDim)
+                    ?: PostImageCache.get(context, doc.backgroundPhotoUri, maxDim)
+                val cutBmp = PostImageCache.get(context, doc.cutoutUri, maxDim)
+                PostEditorialKitBatch7.drawStrobeEchoTrail(
+                    context = context,
+                    canvas = canvas,
+                    doc = doc,
+                    layout = layout,
+                    rect = rect,
+                    cutoutBitmap = cutBmp,
+                    primaryPhoto = p1,
+                    accentColor = tones.accent,
+                    secondaryColor = tones.secondary,
+                    glowColor = tones.glow,
+                    darkColor = tones.dark,
+                    deepColor = tones.deep,
+                    lightColor = tones.light,
+                    variant = decor.variant,
+                    w = w.toFloat(),
+                    h = h.toFloat()
+                )
+            }
+            DecorShape.ACCORDION_PLEAT_FOLD -> {
+                val p1 = PostImageCache.get(context, doc.photoUri, maxDim)
+                    ?: PostImageCache.get(context, doc.backgroundPhotoUri, maxDim)
+                val cutBmp = PostImageCache.get(context, doc.cutoutUri, maxDim)
+                PostEditorialKitBatch7.drawAccordionPleatFold(
+                    context = context,
+                    canvas = canvas,
+                    doc = doc,
+                    rect = rect,
+                    primaryPhoto = p1,
+                    cutoutBitmap = cutBmp,
+                    accentColor = tones.accent,
+                    secondaryColor = tones.secondary,
+                    glowColor = tones.glow,
+                    darkColor = tones.dark,
+                    deepColor = tones.deep,
+                    lightColor = tones.light,
+                    variant = decor.variant,
+                    w = w.toFloat(),
+                    h = h.toFloat()
+                )
+            }
+            DecorShape.CYBERNETIC_SPLIT_MASK -> {
+                val p1 = PostImageCache.get(context, doc.photoUri, maxDim)
+                    ?: PostImageCache.get(context, doc.backgroundPhotoUri, maxDim)
+                val cutBmp = PostImageCache.get(context, doc.cutoutUri, maxDim)
+                PostEditorialKitBatch7.drawCyberneticSplitMask(
+                    context = context,
+                    canvas = canvas,
+                    doc = doc,
+                    layout = layout,
+                    rect = rect,
+                    cutoutBitmap = cutBmp,
+                    primaryPhoto = p1,
+                    accentColor = tones.accent,
+                    secondaryColor = tones.secondary,
+                    glowColor = tones.glow,
+                    darkColor = tones.dark,
+                    deepColor = tones.deep,
+                    lightColor = tones.light,
+                    variant = decor.variant,
+                    w = w.toFloat(),
+                    h = h.toFloat()
+                )
+            }
+            DecorShape.INFINITE_WORD_CORRIDOR -> {
+                val p1 = PostImageCache.get(context, doc.photoUri, maxDim)
+                    ?: PostImageCache.get(context, doc.backgroundPhotoUri, maxDim)
+                val cutBmp = PostImageCache.get(context, doc.cutoutUri, maxDim)
+                PostEditorialKitBatch7.drawInfiniteWordCorridor(
+                    context = context,
+                    canvas = canvas,
+                    doc = doc,
+                    rect = rect,
+                    primaryPhoto = p1,
+                    cutoutBitmap = cutBmp,
+                    accentColor = tones.accent,
+                    secondaryColor = tones.secondary,
+                    glowColor = tones.glow,
+                    darkColor = tones.dark,
+                    deepColor = tones.deep,
+                    lightColor = tones.light,
+                    variant = decor.variant,
+                    w = w.toFloat(),
+                    h = h.toFloat()
+                )
+            }
+            DecorShape.ZERO_GRAVITY_GLASS_SHARDS -> {
+                val p1 = PostImageCache.get(context, doc.photoUri, maxDim)
+                    ?: PostImageCache.get(context, doc.backgroundPhotoUri, maxDim)
+                val cutBmp = PostImageCache.get(context, doc.cutoutUri, maxDim)
+                PostEditorialKitBatch7.drawZeroGravityGlassShards(
+                    context = context,
+                    canvas = canvas,
+                    doc = doc,
+                    rect = rect,
+                    primaryPhoto = p1,
+                    cutoutBitmap = cutBmp,
+                    accentColor = tones.accent,
+                    secondaryColor = tones.secondary,
+                    glowColor = tones.glow,
+                    darkColor = tones.dark,
+                    deepColor = tones.deep,
+                    lightColor = tones.light,
+                    variant = decor.variant,
+                    w = w.toFloat(),
+                    h = h.toFloat()
+                )
+            }
+            DecorShape.THERMAL_REALITY_STRIP -> {
+                val p1 = PostImageCache.get(context, doc.photoUri, maxDim)
+                    ?: PostImageCache.get(context, doc.backgroundPhotoUri, maxDim)
+                val cutBmp = PostImageCache.get(context, doc.cutoutUri, maxDim)
+                PostEditorialKitBatch7.drawThermalRealityStrip(
+                    context = context,
+                    canvas = canvas,
+                    doc = doc,
+                    layout = layout,
+                    rect = rect,
+                    primaryPhoto = p1,
+                    cutoutBitmap = cutBmp,
+                    accentColor = tones.accent,
+                    secondaryColor = tones.secondary,
+                    glowColor = tones.glow,
+                    darkColor = tones.dark,
+                    deepColor = tones.deep,
+                    lightColor = tones.light,
+                    variant = decor.variant,
+                    w = w.toFloat(),
+                    h = h.toFloat()
+                )
+            }
+            DecorShape.ALTERNATING_STRIP_WEAVE -> {
+                val p1 = PostImageCache.get(context, doc.photoUri, maxDim)
+                    ?: PostImageCache.get(context, doc.backgroundPhotoUri, maxDim)
+                val cutBmp = PostImageCache.get(context, doc.cutoutUri, maxDim)
+                PostEditorialKitBatch7.drawAlternatingStripWeave(
+                    context = context,
+                    canvas = canvas,
+                    doc = doc,
+                    rect = rect,
+                    primaryPhoto = p1,
+                    cutoutBitmap = cutBmp,
+                    accentColor = tones.accent,
+                    secondaryColor = tones.secondary,
+                    glowColor = tones.glow,
+                    darkColor = tones.dark,
+                    deepColor = tones.deep,
+                    lightColor = tones.light,
+                    variant = decor.variant,
+                    w = w.toFloat(),
+                    h = h.toFloat()
+                )
+            }
+            DecorShape.FLASHLIGHT_TEXT_CONE -> {
+                val p1 = PostImageCache.get(context, doc.photoUri, maxDim)
+                    ?: PostImageCache.get(context, doc.backgroundPhotoUri, maxDim)
+                val cutBmp = PostImageCache.get(context, doc.cutoutUri, maxDim)
+                PostEditorialKitBatch7.drawFlashlightTextCone(
+                    context = context,
+                    canvas = canvas,
+                    doc = doc,
+                    layout = layout,
+                    rect = rect,
+                    primaryPhoto = p1,
+                    cutoutBitmap = cutBmp,
+                    accentColor = tones.accent,
+                    secondaryColor = tones.secondary,
+                    glowColor = tones.glow,
+                    darkColor = tones.dark,
+                    deepColor = tones.deep,
+                    lightColor = tones.light,
+                    variant = decor.variant,
+                    w = w.toFloat(),
+                    h = h.toFloat()
+                )
+            }
+            DecorShape.ASPHALT_PERSPECTIVE_CROSSWALK -> {
+                val p1 = PostImageCache.get(context, doc.photoUri, maxDim)
+                    ?: PostImageCache.get(context, doc.backgroundPhotoUri, maxDim)
+                val cutBmp = PostImageCache.get(context, doc.cutoutUri, maxDim)
+                PostEditorialKitBatch7.drawAsphaltPerspectiveCrosswalk(
+                    context = context,
+                    canvas = canvas,
+                    doc = doc,
+                    layout = layout,
+                    rect = rect,
+                    primaryPhoto = p1,
+                    cutoutBitmap = cutBmp,
+                    accentColor = tones.accent,
+                    secondaryColor = tones.secondary,
+                    glowColor = tones.glow,
+                    darkColor = tones.dark,
+                    deepColor = tones.deep,
+                    lightColor = tones.light,
+                    variant = decor.variant,
+                    w = w.toFloat(),
+                    h = h.toFloat()
+                )
+            }
+            DecorShape.SONIC_BOOM_SHOCKWAVE -> {
+                val p1 = PostImageCache.get(context, doc.photoUri, maxDim)
+                    ?: PostImageCache.get(context, doc.backgroundPhotoUri, maxDim)
+                val cutBmp = PostImageCache.get(context, doc.cutoutUri, maxDim)
+                PostEditorialKitBatch7.drawSonicBoomShockwave(
+                    context = context,
+                    canvas = canvas,
+                    doc = doc,
+                    layout = layout,
+                    rect = rect,
+                    primaryPhoto = p1,
+                    cutoutBitmap = cutBmp,
+                    accentColor = tones.accent,
+                    secondaryColor = tones.secondary,
+                    glowColor = tones.glow,
+                    darkColor = tones.dark,
+                    deepColor = tones.deep,
+                    lightColor = tones.light,
+                    variant = decor.variant,
+                    w = w.toFloat(),
+                    h = h.toFloat()
+                )
+            }
+            DecorShape.FORENSIC_CALLOUT_SATELLITES -> {
+                val p1 = PostImageCache.get(context, doc.photoUri, maxDim)
+                    ?: PostImageCache.get(context, doc.backgroundPhotoUri, maxDim)
+                val cutBmp = PostImageCache.get(context, doc.cutoutUri, maxDim)
+                PostEditorialKitBatch7.drawForensicCalloutSatellites(
+                    context = context,
+                    canvas = canvas,
+                    doc = doc,
+                    layout = layout,
+                    rect = rect,
+                    primaryPhoto = p1,
+                    cutoutBitmap = cutBmp,
+                    accentColor = tones.accent,
+                    secondaryColor = tones.secondary,
+                    glowColor = tones.glow,
+                    darkColor = tones.dark,
+                    deepColor = tones.deep,
+                    lightColor = tones.light,
+                    variant = decor.variant,
+                    w = w.toFloat(),
+                    h = h.toFloat()
+                )
+            }
+            DecorShape.CONTOUR_BENDING_WAVE_WORDS -> {
+                val p1 = PostImageCache.get(context, doc.photoUri, maxDim)
+                    ?: PostImageCache.get(context, doc.backgroundPhotoUri, maxDim)
+                val cutBmp = PostImageCache.get(context, doc.cutoutUri, maxDim)
+                PostEditorialKitBatch7.drawContourBendingWaveWords(
+                    context = context,
+                    canvas = canvas,
+                    doc = doc,
+                    layout = layout,
+                    rect = rect,
+                    primaryPhoto = p1,
+                    cutoutBitmap = cutBmp,
+                    accentColor = tones.accent,
+                    secondaryColor = tones.secondary,
+                    glowColor = tones.glow,
+                    darkColor = tones.dark,
+                    deepColor = tones.deep,
+                    lightColor = tones.light,
+                    variant = decor.variant,
+                    w = w.toFloat(),
+                    h = h.toFloat()
                 )
             }
             DecorShape.DOTS, DecorShape.STRIPES, DecorShape.WAVE, DecorShape.GEM,

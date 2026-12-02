@@ -1,7 +1,10 @@
 package com.wisdomtower.post
 
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -46,9 +49,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -84,10 +87,6 @@ enum class AppNavTab(val route: String, val label: String, val icon: ImageVector
 /**
  * What the Inbox knows, kept in memory so the Inbox opens at once and the editor can show a dot when something is waiting.
  * The list is also cached on disk by PostChatStore, so it survives a restart.
- *
- * `drafts` is the number that decides the dot on the editor's Inbox icon (PostStudio): batches WAITING for the owner, that is
- * drafts still to review PLUS approved (planned) batches that are not marked posted yet (docs/URGENT_PLAN.md item 2). The name is kept
- * so PostStudio.kt did not have to change. `approved` is the approved part alone; the Inbox shows it as a reminder card.
  */
 object PostInboxState {
     var drafts by mutableStateOf(0)
@@ -142,28 +141,49 @@ fun PostAppBottomNav(
         ) {
             AppNavTab.values().forEach { tab ->
                 val on = tab == activeTab
-                val tint = if (on) PostPalette.Mint else PostPalette.Muted
+                val tint by animateColorAsState(
+                    targetValue = if (on) PostPalette.Mint else PostPalette.Muted,
+                    animationSpec = tween(200),
+                    label = "navTint"
+                )
+                val pillBg by animateColorAsState(
+                    targetValue = if (on) PostPalette.Mint.copy(alpha = 0.16f) else Color.Transparent,
+                    animationSpec = tween(200),
+                    label = "navPillBg"
+                )
+                val pillWidth by animateDpAsState(
+                    targetValue = if (on) 48.dp else 36.dp,
+                    animationSpec = IosMotion.bouncySpring(),
+                    label = "navPillW"
+                )
+                val iconScale by animateFloatAsState(
+                    targetValue = if (on) 1.12f else 1f,
+                    animationSpec = IosMotion.bouncySpring(),
+                    label = "navIconScale"
+                )
                 Column(
                     Modifier
                         .weight(1f)
                         .height(56.dp)
-                        .clickable(role = Role.Tab) { onSelect(tab) },
+                        .iosBounceClick(pressedScale = 0.90f) { onSelect(tab) },
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.Center
                 ) {
                     Box(
                         Modifier
-                            .width(44.dp)
+                            .width(pillWidth)
                             .height(24.dp)
                             .clip(RoundedCornerShape(12.dp))
-                            .background(if (on) PostPalette.Mint.copy(alpha = 0.16f) else Color.Transparent),
+                            .background(pillBg),
                         contentAlignment = Alignment.Center
                     ) {
                         Icon(
                             imageVector = if (on) tab.iconOn else tab.icon,
                             contentDescription = tab.label,
                             tint = tint,
-                            modifier = Modifier.size(18.dp)
+                            modifier = Modifier
+                                .size(18.dp)
+                                .scale(iconScale)
                         )
                         if (tab == AppNavTab.INBOX && inboxBadgeCount > 0) {
                             Box(
@@ -203,18 +223,45 @@ fun PostToolBar(selected: EditorTool, onSelect: (EditorTool) -> Unit, modifier: 
         Row(Modifier.fillMaxWidth().height(46.dp)) {
             EditorTool.values().forEach { tool ->
                 val on = tool == selected
-                val tint = if (on) PostPalette.Mint else PostPalette.Muted
+                val tint by animateColorAsState(
+                    targetValue = if (on) PostPalette.Mint else PostPalette.Muted,
+                    animationSpec = tween(200),
+                    label = "toolTint"
+                )
+                val pillBg by animateColorAsState(
+                    targetValue = if (on) PostPalette.Mint.copy(alpha = 0.16f) else Color.Transparent,
+                    animationSpec = tween(200),
+                    label = "toolPillBg"
+                )
+                val iconScale by animateFloatAsState(
+                    targetValue = if (on) 1.1f else 1f,
+                    animationSpec = IosMotion.bouncySpring(),
+                    label = "toolIconScale"
+                )
                 Column(
-                    Modifier.weight(1f).height(46.dp).clickable(role = Role.Tab) { onSelect(tool) },
+                    Modifier
+                        .weight(1f)
+                        .height(46.dp)
+                        .iosBounceClick(pressedScale = 0.90f) { onSelect(tool) },
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.Center
                 ) {
                     Box(
-                        Modifier.width(48.dp).height(24.dp).clip(RoundedCornerShape(14.dp))
-                            .background(if (on) PostPalette.Mint.copy(alpha = 0.16f) else Color.Transparent),
+                        Modifier
+                            .width(48.dp)
+                            .height(24.dp)
+                            .clip(RoundedCornerShape(14.dp))
+                            .background(pillBg),
                         contentAlignment = Alignment.Center
                     ) {
-                        Icon(if (on) tool.iconOn else tool.icon, contentDescription = null, tint = tint, modifier = Modifier.size(18.dp))
+                        Icon(
+                            if (on) tool.iconOn else tool.icon,
+                            contentDescription = null,
+                            tint = tint,
+                            modifier = Modifier
+                                .size(18.dp)
+                                .scale(iconScale)
+                        )
                     }
                     Text(
                         tool.label,
@@ -230,3 +277,5 @@ fun PostToolBar(selected: EditorTool, onSelect: (EditorTool) -> Unit, modifier: 
         }
     }
 }
+
+

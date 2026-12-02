@@ -116,124 +116,137 @@ internal val PhotoTemplates: List<PostTemplateSpec> = listOf(
         )
     },
 
-    // 2. photo-behind — Words behind subject
+    // 2. photo-behind (17/70) — Idea 6: Half-Subject / Half-Word Split Silhouette ("Cybernetic Split Mask")
     PostTemplateSpec(
         id = "photo-behind",
-        name = "Words behind subject",
+        name = "Cybernetic Split Mask",
         family = "Photo",
         slots = listOf(PostSlots.WORD, PostSlots.EYEBROW, PostSlots.HEADLINE, PostSlots.BODY),
         sample = mapOf(
-            PostSlots.WORD to "VISION",
-            PostSlots.EYEBROW to "MAGAZINE COVER",
-            PostSlots.HEADLINE to "Step into the frame and let the story speak.",
-            PostSlots.BODY to "Add a cut-out PNG in the Photo tab so your hero word sits right behind the subject."
+            PostSlots.WORD to "UNSTOPPABLE",
+            PostSlots.EYEBROW to "SPLIT-SILHOUETTE · ድርብ ማንነት",
+            PostSlots.HEADLINE to "HALF HUMAN. HALF PURE FOCUS.",
+            PostSlots.BODY to "Left half renders your crisp portrait cutout; right half transforms the exact silhouette contour into stacked kinetic typography."
         ),
         looks = listOf(
-            TemplateLook("Cover gold", "#F59E0B", "#070910", PostBase.DARK),
-            TemplateLook("Vogue crimson", "#E11D48", "#0D0609", PostBase.DARK),
-            TemplateLook("Studio ice", "#38BDF8", "#070D17", PostBase.DARK)
+            TemplateLook("Cyber amber", "#F59E0B", "#060911", PostBase.DARK),
+            TemplateLook("Laser crimson", "#F43F5E", "#0C0509", PostBase.DARK),
+            TemplateLook("Neon cyan", "#38BDF8", "#050A14", PostBase.DARK),
+            TemplateLook("Emerald split", "#10B981", "#040E0A", PostBase.DARK)
         )
     ) { size ->
         size.pick3(
             story = TemplateLayout(
                 base = PostBase.DARK,
-                photo = PostPhotoArea(0f, 0f, 1f, 1f, fadeBottom = true),
+                backdrop = Backdrop.SPOT,
+                logoAnchor = LogoAnchor.TOP_RIGHT,
+                cutout = CutoutBox(0.14f, 0.14f, 0.72f, 0.50f, rimTone = PostTone.ACCENT, shadow = true),
+                cutoutShowDefault = true,
+                decor = listOf(
+                    DecorBox(DecorShape.CYBERNETIC_SPLIT_MASK, 0.05f, 0.12f, 0.90f, 0.54f, PostTone.ACCENT, panel = true),
+                    DecorBox(DecorShape.CARD, 0.06f, 0.68f, 0.88f, 0.21f, PostTone.DEEP, alpha = 235, panel = true),
+                    DecorBox(DecorShape.BAR, 0.06f, 0.68f, 0.88f, 0.007f, PostTone.ACCENT, panel = true)
+                ),
                 slots = listOf(
                     SlotBox(
                         slot = PostSlots.EYEBROW,
-                        x = 0.15f, y = 0.10f, w = 0.70f, h = 0.04f,
-                        size = 21f, font = PostFont.BOLD, tone = PostTone.ACCENT,
-                        centered = true, caps = true, fit = FitMode.FILL_WIDTH, tracking = 0.18f,
-                        shadow = TextShadow(strength = 60, mode = ShadowMode.SOFT)
+                        x = 0.08f, y = 0.07f, w = 0.68f, h = 0.036f,
+                        size = 24f, font = PostFont.BOLD, tone = PostTone.ACCENT,
+                        caps = true, fit = FitMode.FILL_WIDTH, tracking = 0.16f, maxLines = 1
                     ),
                     SlotBox(
                         slot = PostSlots.WORD,
-                        x = 0.04f, y = 0.14f, w = 0.92f, h = 0.34f,
-                        size = 320f, font = PostFont.CONDENSED, tone = PostTone.LIGHT,
-                        centered = true, caps = true, fit = FitMode.FILL, anchor = VAnchor.CENTER,
-                        tracking = -0.02f, shadow = TextShadow(strength = 80, mode = ShadowMode.SOFT)
+                        x = 0.50f, y = 0.14f, w = 0.42f, h = 0.48f,
+                        size = 120f, font = PostFont.DISPLAY, tone = PostTone.ACCENT,
+                        centered = true, caps = true, drawnByDecor = true
                     ),
                     SlotBox(
                         slot = PostSlots.HEADLINE,
-                        x = 0.08f, y = 0.68f, w = 0.84f, h = 0.12f,
-                        size = 44f, font = PostFont.DISPLAY, tone = PostTone.LIGHT,
-                        centered = true, fit = FitMode.FILL, anchor = VAnchor.BOTTOM, leading = 1.05f,
-                        shadow = TextShadow(strength = 75, mode = ShadowMode.SOFT)
+                        x = 0.10f, y = 0.705f, w = 0.80f, h = 0.095f,
+                        size = 58f, font = PostFont.DISPLAY, tone = PostTone.LIGHT,
+                        caps = true, fit = FitMode.FILL, anchor = VAnchor.CENTER, leading = 0.98f
                     ),
                     SlotBox(
                         slot = PostSlots.BODY,
-                        x = 0.10f, y = 0.81f, w = 0.80f, h = 0.08f,
-                        size = 24f, font = PostFont.REGULAR, tone = PostTone.LIGHT,
-                        centered = true, fit = FitMode.FILL, anchor = VAnchor.TOP,
-                        shadow = TextShadow(strength = 65, mode = ShadowMode.SOFT)
+                        x = 0.10f, y = 0.808f, w = 0.80f, h = 0.062f,
+                        size = 32f, font = PostFont.REGULAR, tone = PostTone.LIGHT,
+                        fit = FitMode.FILL, anchor = VAnchor.TOP, leading = 1.15f
                     )
                 )
             ),
             standard = TemplateLayout(
                 base = PostBase.DARK,
-                photo = PostPhotoArea(0f, 0f, 1f, 1f, fadeBottom = true),
+                backdrop = Backdrop.SPOT,
+                logoAnchor = LogoAnchor.TOP_RIGHT,
+                cutout = CutoutBox(0.14f, 0.12f, 0.72f, 0.52f, rimTone = PostTone.ACCENT, shadow = true),
+                cutoutShowDefault = true,
+                decor = listOf(
+                    DecorBox(DecorShape.CYBERNETIC_SPLIT_MASK, 0.05f, 0.10f, 0.90f, 0.55f, PostTone.ACCENT, panel = true),
+                    DecorBox(DecorShape.CARD, 0.06f, 0.67f, 0.88f, 0.21f, PostTone.DEEP, alpha = 235, panel = true),
+                    DecorBox(DecorShape.BAR, 0.06f, 0.67f, 0.88f, 0.008f, PostTone.ACCENT, panel = true)
+                ),
                 slots = listOf(
                     SlotBox(
                         slot = PostSlots.EYEBROW,
-                        x = 0.20f, y = 0.10f, w = 0.60f, h = 0.045f,
-                        size = 20f, font = PostFont.BOLD, tone = PostTone.ACCENT,
-                        centered = true, caps = true, fit = FitMode.FILL_WIDTH, tracking = 0.18f,
-                        shadow = TextShadow(strength = 60, mode = ShadowMode.SOFT)
+                        x = 0.06f, y = 0.055f, w = 0.66f, h = 0.038f,
+                        size = 24f, font = PostFont.BOLD, tone = PostTone.ACCENT,
+                        caps = true, fit = FitMode.FILL_WIDTH, tracking = 0.16f, maxLines = 1
                     ),
                     SlotBox(
                         slot = PostSlots.WORD,
-                        x = 0.04f, y = 0.15f, w = 0.92f, h = 0.42f,
-                        size = 330f, font = PostFont.CONDENSED, tone = PostTone.LIGHT,
-                        centered = true, caps = true, fit = FitMode.FILL, anchor = VAnchor.CENTER,
-                        tracking = -0.02f, shadow = TextShadow(strength = 80, mode = ShadowMode.SOFT)
+                        x = 0.50f, y = 0.12f, w = 0.42f, h = 0.50f,
+                        size = 120f, font = PostFont.DISPLAY, tone = PostTone.ACCENT,
+                        centered = true, caps = true, drawnByDecor = true
                     ),
                     SlotBox(
                         slot = PostSlots.HEADLINE,
-                        x = 0.08f, y = 0.67f, w = 0.84f, h = 0.12f,
-                        size = 42f, font = PostFont.DISPLAY, tone = PostTone.LIGHT,
-                        centered = true, fit = FitMode.FILL, anchor = VAnchor.BOTTOM, leading = 1.05f,
-                        shadow = TextShadow(strength = 75, mode = ShadowMode.SOFT)
+                        x = 0.10f, y = 0.695f, w = 0.80f, h = 0.095f,
+                        size = 56f, font = PostFont.DISPLAY, tone = PostTone.LIGHT,
+                        caps = true, fit = FitMode.FILL, anchor = VAnchor.CENTER, leading = 0.98f
                     ),
                     SlotBox(
                         slot = PostSlots.BODY,
-                        x = 0.10f, y = 0.80f, w = 0.80f, h = 0.08f,
-                        size = 23f, font = PostFont.REGULAR, tone = PostTone.LIGHT,
-                        centered = true, fit = FitMode.FILL, anchor = VAnchor.TOP,
-                        shadow = TextShadow(strength = 65, mode = ShadowMode.SOFT)
+                        x = 0.10f, y = 0.798f, w = 0.80f, h = 0.064f,
+                        size = 32f, font = PostFont.REGULAR, tone = PostTone.LIGHT,
+                        fit = FitMode.FILL, anchor = VAnchor.TOP, leading = 1.15f
                     )
                 )
             ),
             wide = TemplateLayout(
                 base = PostBase.DARK,
-                photo = PostPhotoArea(0f, 0f, 1f, 1f, fadeBottom = true),
+                backdrop = Backdrop.SPOT,
+                logoAnchor = LogoAnchor.TOP_RIGHT,
+                cutout = CutoutBox(0.06f, 0.12f, 0.44f, 0.76f, rimTone = PostTone.ACCENT, shadow = true),
+                cutoutShowDefault = true,
+                decor = listOf(
+                    DecorBox(DecorShape.CYBERNETIC_SPLIT_MASK, 0.04f, 0.10f, 0.48f, 0.78f, PostTone.ACCENT, panel = true),
+                    DecorBox(DecorShape.CARD, 0.55f, 0.16f, 0.40f, 0.68f, PostTone.DEEP, alpha = 235, panel = true),
+                    DecorBox(DecorShape.BAR, 0.55f, 0.16f, 0.40f, 0.009f, PostTone.ACCENT, panel = true)
+                ),
                 slots = listOf(
                     SlotBox(
-                        slot = PostSlots.EYEBROW,
-                        x = 0.25f, y = 0.10f, w = 0.50f, h = 0.05f,
-                        size = 20f, font = PostFont.BOLD, tone = PostTone.ACCENT,
-                        centered = true, caps = true, fit = FitMode.FILL_WIDTH, tracking = 0.18f,
-                        shadow = TextShadow(strength = 60, mode = ShadowMode.SOFT)
+                        slot = PostSlots.WORD,
+                        x = 0.28f, y = 0.12f, w = 0.24f, h = 0.74f,
+                        size = 120f, font = PostFont.DISPLAY, tone = PostTone.ACCENT,
+                        centered = true, caps = true, drawnByDecor = true
                     ),
                     SlotBox(
-                        slot = PostSlots.WORD,
-                        x = 0.04f, y = 0.15f, w = 0.92f, h = 0.45f,
-                        size = 340f, font = PostFont.CONDENSED, tone = PostTone.LIGHT,
-                        centered = true, caps = true, fit = FitMode.FILL, anchor = VAnchor.CENTER,
-                        tracking = -0.02f, shadow = TextShadow(strength = 80, mode = ShadowMode.SOFT)
+                        slot = PostSlots.EYEBROW,
+                        x = 0.58f, y = 0.22f, w = 0.34f, h = 0.048f,
+                        size = 24f, font = PostFont.BOLD, tone = PostTone.ACCENT,
+                        caps = true, fit = FitMode.FILL_WIDTH, tracking = 0.16f, maxLines = 1
                     ),
                     SlotBox(
                         slot = PostSlots.HEADLINE,
-                        x = 0.12f, y = 0.68f, w = 0.76f, h = 0.11f,
-                        size = 40f, font = PostFont.DISPLAY, tone = PostTone.LIGHT,
-                        centered = true, fit = FitMode.FILL, anchor = VAnchor.BOTTOM,
-                        shadow = TextShadow(strength = 75, mode = ShadowMode.SOFT)
+                        x = 0.58f, y = 0.30f, w = 0.34f, h = 0.28f,
+                        size = 60f, font = PostFont.DISPLAY, tone = PostTone.LIGHT,
+                        caps = true, fit = FitMode.FILL, anchor = VAnchor.CENTER, leading = 0.98f
                     ),
                     SlotBox(
                         slot = PostSlots.BODY,
-                        x = 0.16f, y = 0.80f, w = 0.68f, h = 0.08f,
-                        size = 22f, font = PostFont.REGULAR, tone = PostTone.LIGHT,
-                        centered = true, fit = FitMode.FILL, anchor = VAnchor.TOP,
-                        shadow = TextShadow(strength = 65, mode = ShadowMode.SOFT)
+                        x = 0.58f, y = 0.62f, w = 0.34f, h = 0.16f,
+                        size = 32f, font = PostFont.REGULAR, tone = PostTone.LIGHT,
+                        fit = FitMode.FILL, anchor = VAnchor.TOP, leading = 1.16f
                     )
                 )
             )
@@ -593,59 +606,66 @@ internal val PhotoTemplates: List<PostTemplateSpec> = listOf(
         )
     },
 
-    // 6. photo-cornerpeel — Chiaroscuro Rim-Light Reveal ("Submerged Silhouette")
+    // 6. photo-cornerpeel (21/70) — Idea 7: 4-Wall Perspective Word Tunnel ("Infinite Corridor")
     PostTemplateSpec(
         id = "photo-cornerpeel",
-        name = "Chiaroscuro Rim-Light Reveal",
+        name = "Infinite Word Corridor",
         family = "Photo",
-        slots = listOf(PostSlots.EYEBROW, PostSlots.HEADLINE, PostSlots.BODY, PostSlots.BUTTON),
+        slots = listOf(PostSlots.WORD, PostSlots.EYEBROW, PostSlots.HEADLINE, PostSlots.BODY, PostSlots.BUTTON),
         sample = mapOf(
-            PostSlots.EYEBROW to "TENEBRISM STAGE · A24 RIM LIGHT",
-            PostSlots.HEADLINE to "STEP OUT OF THE SHADOWS.",
-            PostSlots.BODY to "Caravaggio keyhole arch with burning amber rim-light halo and emergent obsidian shadow.",
-            PostSlots.BUTTON to "EXPLORE NOW"
+            PostSlots.WORD to "BREAKTHROUGH",
+            PostSlots.EYEBROW to "3D PERSPECTIVE TUNNEL · አዲስ ምዕራፍ",
+            PostSlots.HEADLINE to "WALK THROUGH THE NOISE INTO MASTERY.",
+            PostSlots.BODY to "Four perspective-warped typographic walls converge into your illuminated portal photo and cutout subject.",
+            PostSlots.BUTTON to "ENTER NOW"
         ),
         looks = listOf(
-            TemplateLook("A24 amber rim", "#F59E0B", "#05070E", PostBase.DARK),
-            TemplateLook("Obsidian violet", "#A855F7", "#080614", PostBase.DARK),
-            TemplateLook("Midnight emerald", "#10B981", "#04120D", PostBase.DARK),
-            TemplateLook("Deep crimson", "#F43F5E", "#14050A", PostBase.DARK)
+            TemplateLook("Corridor amber", "#F59E0B", "#05070E", PostBase.DARK),
+            TemplateLook("Portal cyan", "#38BDF8", "#040914", PostBase.DARK),
+            TemplateLook("Vault emerald", "#10B981", "#04110C", PostBase.DARK),
+            TemplateLook("Neon crimson", "#F43F5E", "#120509", PostBase.DARK)
         )
     ) { size ->
         size.pick3(
             story = TemplateLayout(
                 base = PostBase.DARK,
                 logoAnchor = LogoAnchor.TOP_RIGHT,
-                cutout = CutoutBox(0.18f, 0.14f, 0.64f, 0.46f, rimTone = PostTone.ACCENT, shadow = true),
-                cutoutShowDefault = false,
+                cutout = CutoutBox(0.24f, 0.19f, 0.52f, 0.44f, rimTone = PostTone.ACCENT, shadow = true),
+                cutoutShowDefault = true,
                 decor = listOf(
-                    DecorBox(DecorShape.CHIAROSCURO_RIM_REVEAL, 0.08f, 0.08f, 0.84f, 0.54f, PostTone.ACCENT, layer = DecorLayer.BEHIND_PHOTO, panel = true),
-                    DecorBox(DecorShape.CHIAROSCURO_RIM_REVEAL, 0.08f, 0.08f, 0.84f, 0.54f, PostTone.ACCENT, layer = DecorLayer.FRONT_OF_PHOTO, panel = true)
+                    DecorBox(DecorShape.INFINITE_WORD_CORRIDOR, 0.04f, 0.08f, 0.92f, 0.56f, PostTone.ACCENT, layer = DecorLayer.BEHIND_PHOTO, panel = true),
+                    DecorBox(DecorShape.CARD, 0.06f, 0.66f, 0.88f, 0.23f, PostTone.DEEP, alpha = 238, panel = true),
+                    DecorBox(DecorShape.BAR, 0.06f, 0.66f, 0.88f, 0.007f, PostTone.ACCENT, panel = true)
                 ),
                 slots = listOf(
                     SlotBox(
+                        slot = PostSlots.WORD,
+                        x = 0.06f, y = 0.10f, w = 0.88f, h = 0.52f,
+                        size = 120f, font = PostFont.DISPLAY, tone = PostTone.ACCENT,
+                        centered = true, caps = true, drawnByDecor = true
+                    ),
+                    SlotBox(
                         slot = PostSlots.EYEBROW,
-                        x = 0.08f, y = 0.59f, w = 0.84f, h = 0.036f,
-                        size = 26f, font = PostFont.BOLD, tone = PostTone.ACCENT,
-                        centered = true, caps = true, fit = FitMode.FILL_WIDTH, tracking = 0.18f, maxLines = 1
+                        x = 0.10f, y = 0.682f, w = 0.80f, h = 0.034f,
+                        size = 24f, font = PostFont.BOLD, tone = PostTone.ACCENT,
+                        caps = true, fit = FitMode.FILL_WIDTH, tracking = 0.16f, maxLines = 1
                     ),
                     SlotBox(
                         slot = PostSlots.HEADLINE,
-                        x = 0.08f, y = 0.635f, w = 0.84f, h = 0.13f,
-                        size = 72f, font = PostFont.DISPLAY, tone = PostTone.LIGHT,
-                        centered = true, caps = true, fit = FitMode.FILL, anchor = VAnchor.TOP, leading = 0.94f,
-                        shadow = TextShadow(strength = 65, mode = ShadowMode.SOFT)
+                        x = 0.10f, y = 0.722f, w = 0.80f, h = 0.086f,
+                        size = 56f, font = PostFont.DISPLAY, tone = PostTone.LIGHT,
+                        caps = true, fit = FitMode.FILL, anchor = VAnchor.CENTER, leading = 0.96f
                     ),
                     SlotBox(
                         slot = PostSlots.BODY,
-                        x = 0.08f, y = 0.775f, w = 0.60f, h = 0.068f,
-                        size = 34f, font = PostFont.REGULAR, tone = PostTone.LIGHT,
-                        fit = FitMode.FILL, anchor = VAnchor.TOP, leading = 1.18f
+                        x = 0.10f, y = 0.814f, w = 0.56f, h = 0.060f,
+                        size = 30f, font = PostFont.REGULAR, tone = PostTone.LIGHT,
+                        fit = FitMode.FILL, anchor = VAnchor.TOP, leading = 1.15f
                     ),
                     SlotBox(
                         slot = PostSlots.BUTTON,
-                        x = 0.70f, y = 0.785f, w = 0.22f, h = 0.046f,
-                        size = 26f, font = PostFont.BOLD, tone = PostTone.DARK,
+                        x = 0.68f, y = 0.822f, w = 0.22f, h = 0.046f,
+                        size = 24f, font = PostFont.BOLD, tone = PostTone.DARK,
                         centered = true, caps = true, fit = FitMode.FILL, chip = PostTone.ACCENT, maxLines = 1
                     )
                 )
@@ -653,36 +673,42 @@ internal val PhotoTemplates: List<PostTemplateSpec> = listOf(
             standard = TemplateLayout(
                 base = PostBase.DARK,
                 logoAnchor = LogoAnchor.TOP_RIGHT,
-                cutout = CutoutBox(0.18f, 0.12f, 0.64f, 0.46f, rimTone = PostTone.ACCENT, shadow = true),
-                cutoutShowDefault = false,
+                cutout = CutoutBox(0.24f, 0.16f, 0.52f, 0.46f, rimTone = PostTone.ACCENT, shadow = true),
+                cutoutShowDefault = true,
                 decor = listOf(
-                    DecorBox(DecorShape.CHIAROSCURO_RIM_REVEAL, 0.10f, 0.07f, 0.80f, 0.52f, PostTone.ACCENT, layer = DecorLayer.BEHIND_PHOTO, panel = true),
-                    DecorBox(DecorShape.CHIAROSCURO_RIM_REVEAL, 0.10f, 0.07f, 0.80f, 0.52f, PostTone.ACCENT, layer = DecorLayer.FRONT_OF_PHOTO, panel = true)
+                    DecorBox(DecorShape.INFINITE_WORD_CORRIDOR, 0.05f, 0.07f, 0.90f, 0.56f, PostTone.ACCENT, layer = DecorLayer.BEHIND_PHOTO, panel = true),
+                    DecorBox(DecorShape.CARD, 0.06f, 0.65f, 0.88f, 0.23f, PostTone.DEEP, alpha = 238, panel = true),
+                    DecorBox(DecorShape.BAR, 0.06f, 0.65f, 0.88f, 0.008f, PostTone.ACCENT, panel = true)
                 ),
                 slots = listOf(
                     SlotBox(
+                        slot = PostSlots.WORD,
+                        x = 0.06f, y = 0.08f, w = 0.88f, h = 0.54f,
+                        size = 120f, font = PostFont.DISPLAY, tone = PostTone.ACCENT,
+                        centered = true, caps = true, drawnByDecor = true
+                    ),
+                    SlotBox(
                         slot = PostSlots.EYEBROW,
-                        x = 0.07f, y = 0.56f, w = 0.86f, h = 0.040f,
-                        size = 26f, font = PostFont.BOLD, tone = PostTone.ACCENT,
-                        centered = true, caps = true, fit = FitMode.FILL_WIDTH, tracking = 0.18f, maxLines = 1
+                        x = 0.10f, y = 0.672f, w = 0.80f, h = 0.036f,
+                        size = 24f, font = PostFont.BOLD, tone = PostTone.ACCENT,
+                        caps = true, fit = FitMode.FILL_WIDTH, tracking = 0.16f, maxLines = 1
                     ),
                     SlotBox(
                         slot = PostSlots.HEADLINE,
-                        x = 0.07f, y = 0.61f, w = 0.86f, h = 0.135f,
-                        size = 68f, font = PostFont.DISPLAY, tone = PostTone.LIGHT,
-                        centered = true, caps = true, fit = FitMode.FILL, anchor = VAnchor.TOP, leading = 0.94f,
-                        shadow = TextShadow(strength = 65, mode = ShadowMode.SOFT)
+                        x = 0.10f, y = 0.715f, w = 0.80f, h = 0.086f,
+                        size = 56f, font = PostFont.DISPLAY, tone = PostTone.LIGHT,
+                        caps = true, fit = FitMode.FILL, anchor = VAnchor.CENTER, leading = 0.96f
                     ),
                     SlotBox(
                         slot = PostSlots.BODY,
-                        x = 0.07f, y = 0.76f, w = 0.60f, h = 0.08f,
-                        size = 34f, font = PostFont.REGULAR, tone = PostTone.LIGHT,
-                        fit = FitMode.FILL, anchor = VAnchor.TOP, leading = 1.18f
+                        x = 0.10f, y = 0.806f, w = 0.56f, h = 0.062f,
+                        size = 30f, font = PostFont.REGULAR, tone = PostTone.LIGHT,
+                        fit = FitMode.FILL, anchor = VAnchor.TOP, leading = 1.15f
                     ),
                     SlotBox(
                         slot = PostSlots.BUTTON,
-                        x = 0.70f, y = 0.775f, w = 0.23f, h = 0.056f,
-                        size = 26f, font = PostFont.BOLD, tone = PostTone.DARK,
+                        x = 0.68f, y = 0.812f, w = 0.22f, h = 0.050f,
+                        size = 24f, font = PostFont.BOLD, tone = PostTone.DARK,
                         centered = true, caps = true, fit = FitMode.FILL, chip = PostTone.ACCENT, maxLines = 1
                     )
                 )
@@ -690,36 +716,42 @@ internal val PhotoTemplates: List<PostTemplateSpec> = listOf(
             wide = TemplateLayout(
                 base = PostBase.DARK,
                 logoAnchor = LogoAnchor.TOP_RIGHT,
-                cutout = CutoutBox(0.08f, 0.12f, 0.38f, 0.74f, rimTone = PostTone.ACCENT, shadow = true),
-                cutoutShowDefault = false,
+                cutout = CutoutBox(0.14f, 0.20f, 0.28f, 0.62f, rimTone = PostTone.ACCENT, shadow = true),
+                cutoutShowDefault = true,
                 decor = listOf(
-                    DecorBox(DecorShape.CHIAROSCURO_RIM_REVEAL, 0.05f, 0.08f, 0.44f, 0.80f, PostTone.ACCENT, layer = DecorLayer.BEHIND_PHOTO, panel = true),
-                    DecorBox(DecorShape.CHIAROSCURO_RIM_REVEAL, 0.05f, 0.08f, 0.44f, 0.80f, PostTone.ACCENT, layer = DecorLayer.FRONT_OF_PHOTO, panel = true)
+                    DecorBox(DecorShape.INFINITE_WORD_CORRIDOR, 0.04f, 0.09f, 0.48f, 0.80f, PostTone.ACCENT, layer = DecorLayer.BEHIND_PHOTO, panel = true),
+                    DecorBox(DecorShape.CARD, 0.55f, 0.14f, 0.40f, 0.72f, PostTone.DEEP, alpha = 238, panel = true),
+                    DecorBox(DecorShape.BAR, 0.55f, 0.14f, 0.40f, 0.009f, PostTone.ACCENT, panel = true)
                 ),
                 slots = listOf(
                     SlotBox(
+                        slot = PostSlots.WORD,
+                        x = 0.04f, y = 0.09f, w = 0.48f, h = 0.80f,
+                        size = 120f, font = PostFont.DISPLAY, tone = PostTone.ACCENT,
+                        centered = true, caps = true, drawnByDecor = true
+                    ),
+                    SlotBox(
                         slot = PostSlots.EYEBROW,
-                        x = 0.53f, y = 0.18f, w = 0.40f, h = 0.048f,
-                        size = 26f, font = PostFont.BOLD, tone = PostTone.ACCENT,
-                        caps = true, fit = FitMode.FILL_WIDTH, tracking = 0.18f, maxLines = 1
+                        x = 0.58f, y = 0.20f, w = 0.34f, h = 0.048f,
+                        size = 24f, font = PostFont.BOLD, tone = PostTone.ACCENT,
+                        caps = true, fit = FitMode.FILL_WIDTH, tracking = 0.16f, maxLines = 1
                     ),
                     SlotBox(
                         slot = PostSlots.HEADLINE,
-                        x = 0.53f, y = 0.25f, w = 0.41f, h = 0.30f,
-                        size = 72f, font = PostFont.DISPLAY, tone = PostTone.LIGHT,
-                        caps = true, fit = FitMode.FILL, anchor = VAnchor.TOP, leading = 0.94f,
-                        shadow = TextShadow(strength = 65, mode = ShadowMode.SOFT)
+                        x = 0.58f, y = 0.27f, w = 0.34f, h = 0.28f,
+                        size = 62f, font = PostFont.DISPLAY, tone = PostTone.LIGHT,
+                        caps = true, fit = FitMode.FILL, anchor = VAnchor.TOP, leading = 0.96f
                     ),
                     SlotBox(
                         slot = PostSlots.BODY,
-                        x = 0.53f, y = 0.58f, w = 0.41f, h = 0.13f,
-                        size = 34f, font = PostFont.REGULAR, tone = PostTone.LIGHT,
-                        fit = FitMode.FILL, anchor = VAnchor.TOP, leading = 1.18f
+                        x = 0.58f, y = 0.57f, w = 0.34f, h = 0.14f,
+                        size = 30f, font = PostFont.REGULAR, tone = PostTone.LIGHT,
+                        fit = FitMode.FILL, anchor = VAnchor.TOP, leading = 1.16f
                     ),
                     SlotBox(
                         slot = PostSlots.BUTTON,
-                        x = 0.53f, y = 0.74f, w = 0.24f, h = 0.072f,
-                        size = 26f, font = PostFont.BOLD, tone = PostTone.DARK,
+                        x = 0.58f, y = 0.73f, w = 0.24f, h = 0.070f,
+                        size = 24f, font = PostFont.BOLD, tone = PostTone.DARK,
                         centered = true, caps = true, fit = FitMode.FILL, chip = PostTone.ACCENT, maxLines = 1
                     )
                 )
@@ -727,22 +759,23 @@ internal val PhotoTemplates: List<PostTemplateSpec> = listOf(
         )
     },
 
-    // 7. photo-voiceframe — 3D Video Lecture Player (2 photo slots)
+    // 7. photo-voiceframe (22/70) — Idea 8: Shattered Floating Glass Shards ("Zero-Gravity Refracted Photo")
     PostTemplateSpec(
         id = "photo-voiceframe",
-        name = "3D Video Lecture Player",
+        name = "Zero-Gravity Glass Shards",
         family = "Photo",
-        slots = listOf(PostSlots.HEADLINE, PostSlots.EYEBROW, PostSlots.BODY),
+        slots = listOf(PostSlots.WORD, PostSlots.EYEBROW, PostSlots.HEADLINE, PostSlots.BODY),
         sample = mapOf(
-            PostSlots.HEADLINE to "HD VIDEO LECTURES.",
-            PostSlots.EYEBROW to "CHAPTER-BY-CHAPTER WALKTHROUGHS",
-            PostSlots.BODY to "Stream bite-sized exam tutorials with synced summary notes & offline playback."
+            PostSlots.WORD to "SHATTER",
+            PostSlots.EYEBROW to "REFRACTED REALITY · 7 GLASS SHARDS",
+            PostSlots.HEADLINE to "BREAK OLD PATTERNS INTO SHARP CLARITY.",
+            PostSlots.BODY to "Your photograph explodes into 7 floating glass shards with 3D crystal bevels weaving behind and in front of your hero word."
         ),
         looks = listOf(
-            TemplateLook("Cobalt lecture", "#38BDF8", "#050B16", PostBase.DARK),
-            TemplateLook("Gold stage", "#F59E0B", "#070A12", PostBase.DARK),
-            TemplateLook("Emerald trust", "#10B981", "#05100C", PostBase.DARK),
-            TemplateLook("Editorial cream", "#B45309", "#FAF5EC", PostBase.LIGHT)
+            TemplateLook("Crystal cyan", "#38BDF8", "#050B16", PostBase.DARK),
+            TemplateLook("Gold refraction", "#F59E0B", "#070A12", PostBase.DARK),
+            TemplateLook("Emerald shard", "#10B981", "#05100C", PostBase.DARK),
+            TemplateLook("Crimson glass", "#F43F5E", "#10060A", PostBase.DARK)
         )
     ) { size ->
         size.pick3(
@@ -751,28 +784,34 @@ internal val PhotoTemplates: List<PostTemplateSpec> = listOf(
                 backdrop = Backdrop.SPOT,
                 logoAnchor = LogoAnchor.TOP_RIGHT,
                 decor = listOf(
-                    DecorBox(DecorShape.DEVICE_3D, 0.04f, 0.09f, 0.92f, 0.53f, PostTone.ACCENT, variant = 20, panel = true),
-                    DecorBox(DecorShape.CARD, 0.06f, 0.64f, 0.88f, 0.25f, PostTone.DEEP, alpha = 240, panel = true),
-                    DecorBox(DecorShape.BAR, 0.06f, 0.64f, 0.88f, 0.008f, PostTone.ACCENT, panel = true)
+                    DecorBox(DecorShape.ZERO_GRAVITY_GLASS_SHARDS, 0.04f, 0.08f, 0.92f, 0.56f, PostTone.ACCENT, panel = true),
+                    DecorBox(DecorShape.CARD, 0.06f, 0.66f, 0.88f, 0.23f, PostTone.DEEP, alpha = 240, panel = true),
+                    DecorBox(DecorShape.BAR, 0.06f, 0.66f, 0.88f, 0.008f, PostTone.ACCENT, panel = true)
                 ),
                 slots = listOf(
                     SlotBox(
+                        slot = PostSlots.WORD,
+                        x = 0.06f, y = 0.20f, w = 0.88f, h = 0.30f,
+                        size = 180f, font = PostFont.DISPLAY, tone = PostTone.LIGHT,
+                        centered = true, caps = true, drawnByDecor = true
+                    ),
+                    SlotBox(
                         slot = PostSlots.EYEBROW,
-                        x = 0.10f, y = 0.665f, w = 0.80f, h = 0.040f,
-                        size = 20f, font = PostFont.BOLD, tone = PostTone.ACCENT,
-                        caps = true, fit = FitMode.FILL_WIDTH, tracking = 0.10f
+                        x = 0.10f, y = 0.685f, w = 0.80f, h = 0.036f,
+                        size = 24f, font = PostFont.BOLD, tone = PostTone.ACCENT,
+                        caps = true, fit = FitMode.FILL_WIDTH, tracking = 0.14f, maxLines = 1
                     ),
                     SlotBox(
                         slot = PostSlots.HEADLINE,
-                        x = 0.10f, y = 0.715f, w = 0.80f, h = 0.095f,
+                        x = 0.10f, y = 0.728f, w = 0.80f, h = 0.088f,
                         size = 56f, font = PostFont.DISPLAY, tone = PostTone.TEXT,
-                        caps = true, fit = FitMode.FILL, anchor = VAnchor.CENTER, leading = 0.96f
+                        caps = true, fit = FitMode.FILL, anchor = VAnchor.CENTER, leading = 0.98f
                     ),
                     SlotBox(
                         slot = PostSlots.BODY,
-                        x = 0.10f, y = 0.815f, w = 0.80f, h = 0.055f,
-                        size = 22f, font = PostFont.REGULAR, tone = PostTone.MUTED,
-                        fit = FitMode.FILL, anchor = VAnchor.TOP
+                        x = 0.10f, y = 0.822f, w = 0.80f, h = 0.056f,
+                        size = 30f, font = PostFont.REGULAR, tone = PostTone.MUTED,
+                        fit = FitMode.FILL, anchor = VAnchor.TOP, leading = 1.15f
                     )
                 )
             ),
@@ -781,28 +820,34 @@ internal val PhotoTemplates: List<PostTemplateSpec> = listOf(
                 backdrop = Backdrop.SPOT,
                 logoAnchor = LogoAnchor.TOP_RIGHT,
                 decor = listOf(
-                    DecorBox(DecorShape.DEVICE_3D, 0.03f, 0.10f, 0.50f, 0.78f, PostTone.ACCENT, variant = 20, panel = true),
-                    DecorBox(DecorShape.CARD, 0.55f, 0.16f, 0.40f, 0.68f, PostTone.DEEP, alpha = 235, panel = true),
-                    DecorBox(DecorShape.BAR, 0.55f, 0.16f, 0.40f, 0.008f, PostTone.ACCENT, panel = true)
+                    DecorBox(DecorShape.ZERO_GRAVITY_GLASS_SHARDS, 0.04f, 0.08f, 0.92f, 0.56f, PostTone.ACCENT, panel = true),
+                    DecorBox(DecorShape.CARD, 0.06f, 0.66f, 0.88f, 0.22f, PostTone.DEEP, alpha = 238, panel = true),
+                    DecorBox(DecorShape.BAR, 0.06f, 0.66f, 0.88f, 0.008f, PostTone.ACCENT, panel = true)
                 ),
                 slots = listOf(
                     SlotBox(
+                        slot = PostSlots.WORD,
+                        x = 0.06f, y = 0.18f, w = 0.88f, h = 0.34f,
+                        size = 180f, font = PostFont.DISPLAY, tone = PostTone.LIGHT,
+                        centered = true, caps = true, drawnByDecor = true
+                    ),
+                    SlotBox(
                         slot = PostSlots.EYEBROW,
-                        x = 0.58f, y = 0.21f, w = 0.34f, h = 0.050f,
-                        size = 20f, font = PostFont.BOLD, tone = PostTone.ACCENT,
-                        caps = true, fit = FitMode.FILL_WIDTH, tracking = 0.10f
+                        x = 0.10f, y = 0.682f, w = 0.80f, h = 0.036f,
+                        size = 24f, font = PostFont.BOLD, tone = PostTone.ACCENT,
+                        caps = true, fit = FitMode.FILL_WIDTH, tracking = 0.14f, maxLines = 1
                     ),
                     SlotBox(
                         slot = PostSlots.HEADLINE,
-                        x = 0.58f, y = 0.29f, w = 0.34f, h = 0.30f,
-                        size = 64f, font = PostFont.DISPLAY, tone = PostTone.TEXT,
-                        caps = true, fit = FitMode.FILL, anchor = VAnchor.CENTER, leading = 0.96f
+                        x = 0.10f, y = 0.725f, w = 0.80f, h = 0.088f,
+                        size = 56f, font = PostFont.DISPLAY, tone = PostTone.TEXT,
+                        caps = true, fit = FitMode.FILL, anchor = VAnchor.CENTER, leading = 0.98f
                     ),
                     SlotBox(
                         slot = PostSlots.BODY,
-                        x = 0.58f, y = 0.63f, w = 0.34f, h = 0.16f,
-                        size = 22f, font = PostFont.REGULAR, tone = PostTone.MUTED,
-                        fit = FitMode.FILL, anchor = VAnchor.TOP
+                        x = 0.10f, y = 0.818f, w = 0.80f, h = 0.056f,
+                        size = 30f, font = PostFont.REGULAR, tone = PostTone.MUTED,
+                        fit = FitMode.FILL, anchor = VAnchor.TOP, leading = 1.15f
                     )
                 )
             ),
@@ -811,28 +856,34 @@ internal val PhotoTemplates: List<PostTemplateSpec> = listOf(
                 backdrop = Backdrop.SPOT,
                 logoAnchor = LogoAnchor.TOP_RIGHT,
                 decor = listOf(
-                    DecorBox(DecorShape.DEVICE_3D, 0.03f, 0.08f, 0.48f, 0.82f, PostTone.ACCENT, variant = 20, panel = true),
-                    DecorBox(DecorShape.CARD, 0.53f, 0.14f, 0.42f, 0.72f, PostTone.DEEP, alpha = 235, panel = true),
-                    DecorBox(DecorShape.BAR, 0.53f, 0.14f, 0.42f, 0.009f, PostTone.ACCENT, panel = true)
+                    DecorBox(DecorShape.ZERO_GRAVITY_GLASS_SHARDS, 0.03f, 0.08f, 0.50f, 0.82f, PostTone.ACCENT, panel = true),
+                    DecorBox(DecorShape.CARD, 0.55f, 0.14f, 0.40f, 0.72f, PostTone.DEEP, alpha = 235, panel = true),
+                    DecorBox(DecorShape.BAR, 0.55f, 0.14f, 0.40f, 0.009f, PostTone.ACCENT, panel = true)
                 ),
                 slots = listOf(
                     SlotBox(
+                        slot = PostSlots.WORD,
+                        x = 0.04f, y = 0.28f, w = 0.48f, h = 0.34f,
+                        size = 180f, font = PostFont.DISPLAY, tone = PostTone.LIGHT,
+                        centered = true, caps = true, drawnByDecor = true
+                    ),
+                    SlotBox(
                         slot = PostSlots.EYEBROW,
-                        x = 0.56f, y = 0.20f, w = 0.36f, h = 0.055f,
-                        size = 20f, font = PostFont.BOLD, tone = PostTone.ACCENT,
-                        caps = true, fit = FitMode.FILL_WIDTH, tracking = 0.10f
+                        x = 0.58f, y = 0.20f, w = 0.34f, h = 0.052f,
+                        size = 24f, font = PostFont.BOLD, tone = PostTone.ACCENT,
+                        caps = true, fit = FitMode.FILL_WIDTH, tracking = 0.14f, maxLines = 1
                     ),
                     SlotBox(
                         slot = PostSlots.HEADLINE,
-                        x = 0.56f, y = 0.28f, w = 0.36f, h = 0.32f,
-                        size = 68f, font = PostFont.DISPLAY, tone = PostTone.TEXT,
+                        x = 0.58f, y = 0.28f, w = 0.34f, h = 0.32f,
+                        size = 64f, font = PostFont.DISPLAY, tone = PostTone.TEXT,
                         caps = true, fit = FitMode.FILL, anchor = VAnchor.CENTER, leading = 0.96f
                     ),
                     SlotBox(
                         slot = PostSlots.BODY,
-                        x = 0.56f, y = 0.64f, w = 0.36f, h = 0.16f,
-                        size = 22f, font = PostFont.REGULAR, tone = PostTone.MUTED,
-                        fit = FitMode.FILL, anchor = VAnchor.TOP
+                        x = 0.58f, y = 0.64f, w = 0.34f, h = 0.16f,
+                        size = 30f, font = PostFont.REGULAR, tone = PostTone.MUTED,
+                        fit = FitMode.FILL, anchor = VAnchor.TOP, leading = 1.16f
                     )
                 )
             )
@@ -975,22 +1026,23 @@ internal val PhotoTemplates: List<PostTemplateSpec> = listOf(
         )
     },
 
-    // 9. photo-duo — Out-of-Bounds Frame Breaker (Batch 1 replacement: cutout breaking past geometric portal frame)
+    // 9. photo-duo (24/70) — Idea 9: X-Ray Negative Inversion Band ("Thermal Reality Strip")
     PostTemplateSpec(
         id = "photo-duo",
-        name = "Frame Breaker",
+        name = "Thermal Reality Strip",
         family = "Photo",
-        slots = listOf(PostSlots.EYEBROW, PostSlots.HEADLINE, PostSlots.BODY),
+        slots = listOf(PostSlots.WORD, PostSlots.EYEBROW, PostSlots.HEADLINE, PostSlots.BODY),
         sample = mapOf(
-            PostSlots.EYEBROW to "BREAK THE FRAME · 3D DEPTH",
-            PostSlots.HEADLINE to "STEP BEYOND LIMITS.",
-            PostSlots.BODY to "Drop a backdrop photo inside the frame and let your BG-removed cutout break right over the border."
+            PostSlots.WORD to "UNFILTERED",
+            PostSlots.EYEBROW to "X-RAY INVERSION · እውነታን ማየት",
+            PostSlots.HEADLINE to "SEE THROUGH EVERY SURFACE DISTRACTION.",
+            PostSlots.BODY to "An angled X-Ray negative inversion band slices across your portrait and cutout while your hero word punches through in reverse."
         ),
         looks = listOf(
-            TemplateLook("Gold monolith", "#F59E0B", "#070A12", PostBase.DARK),
-            TemplateLook("Gallery ivory", "#2563EB", "#F8F6F0", PostBase.LIGHT),
-            TemplateLook("Emerald portal", "#10B981", "#05100D", PostBase.DARK),
-            TemplateLook("Electric violet", "#A855F7", "#090614", PostBase.DARK)
+            TemplateLook("X-Ray cyan", "#38BDF8", "#050A14", PostBase.DARK),
+            TemplateLook("Thermal amber", "#F59E0B", "#080705", PostBase.DARK),
+            TemplateLook("Infrared crimson", "#F43F5E", "#100508", PostBase.DARK),
+            TemplateLook("Night-vision lime", "#10B981", "#040F0A", PostBase.DARK)
         )
     ) { size ->
         size.pick3(
@@ -999,30 +1051,36 @@ internal val PhotoTemplates: List<PostTemplateSpec> = listOf(
                 backdrop = Backdrop.SPOT,
                 logoAnchor = LogoAnchor.TOP_LEFT,
                 cutoutShowDefault = true,
-                cutout = CutoutBox(0.18f, 0.14f, 0.64f, 0.50f, rimTone = PostTone.ACCENT, shadow = true),
-                photo = PostPhotoArea(0.12f, 0.24f, 0.76f, 0.38f, corner = 0.03f, dim = 40, innerShadow = true, lightSpill = true),
+                cutout = CutoutBox(0.18f, 0.12f, 0.64f, 0.50f, rimTone = PostTone.ACCENT, shadow = true),
                 decor = listOf(
-                    DecorBox(DecorShape.PORTAL_FRAME_BREAKER, 0.12f, 0.24f, 0.76f, 0.38f, PostTone.ACCENT, layer = DecorLayer.FRONT_OF_PHOTO),
-                    DecorBox(DecorShape.BAR, 0.10f, 0.675f, 0.18f, 0.006f, PostTone.ACCENT)
+                    DecorBox(DecorShape.THERMAL_REALITY_STRIP, 0.05f, 0.09f, 0.90f, 0.55f, PostTone.ACCENT, panel = true),
+                    DecorBox(DecorShape.CARD, 0.06f, 0.66f, 0.88f, 0.23f, PostTone.DEEP, alpha = 238, panel = true),
+                    DecorBox(DecorShape.BAR, 0.06f, 0.66f, 0.88f, 0.008f, PostTone.ACCENT, panel = true)
                 ),
                 slots = listOf(
                     SlotBox(
+                        slot = PostSlots.WORD,
+                        x = 0.06f, y = 0.26f, w = 0.88f, h = 0.20f,
+                        size = 160f, font = PostFont.DISPLAY, tone = PostTone.DARK,
+                        centered = true, caps = true, drawnByDecor = true
+                    ),
+                    SlotBox(
                         slot = PostSlots.EYEBROW,
-                        x = 0.10f, y = 0.695f, w = 0.80f, h = 0.036f,
-                        size = 20f, font = PostFont.BOLD, tone = PostTone.ACCENT,
-                        caps = true, fit = FitMode.FILL_WIDTH, tracking = 0.18f, maxLines = 1
+                        x = 0.10f, y = 0.684f, w = 0.80f, h = 0.036f,
+                        size = 24f, font = PostFont.BOLD, tone = PostTone.ACCENT,
+                        caps = true, fit = FitMode.FILL_WIDTH, tracking = 0.16f, maxLines = 1
                     ),
                     SlotBox(
                         slot = PostSlots.HEADLINE,
-                        x = 0.10f, y = 0.738f, w = 0.80f, h = 0.095f,
-                        size = 66f, font = PostFont.DISPLAY, tone = PostTone.TEXT,
-                        caps = true, fit = FitMode.FILL, anchor = VAnchor.TOP, leading = 0.96f
+                        x = 0.10f, y = 0.726f, w = 0.80f, h = 0.088f,
+                        size = 58f, font = PostFont.DISPLAY, tone = PostTone.TEXT,
+                        caps = true, fit = FitMode.FILL, anchor = VAnchor.CENTER, leading = 0.96f
                     ),
                     SlotBox(
                         slot = PostSlots.BODY,
-                        x = 0.10f, y = 0.838f, w = 0.80f, h = 0.055f,
-                        size = 24f, font = PostFont.REGULAR, tone = PostTone.MUTED,
-                        fit = FitMode.FILL, anchor = VAnchor.TOP, leading = 1.16f
+                        x = 0.10f, y = 0.820f, w = 0.80f, h = 0.058f,
+                        size = 30f, font = PostFont.REGULAR, tone = PostTone.MUTED,
+                        fit = FitMode.FILL, anchor = VAnchor.TOP, leading = 1.15f
                     )
                 )
             ),
@@ -1031,30 +1089,36 @@ internal val PhotoTemplates: List<PostTemplateSpec> = listOf(
                 backdrop = Backdrop.SPOT,
                 logoAnchor = LogoAnchor.TOP_RIGHT,
                 cutoutShowDefault = true,
-                cutout = CutoutBox(0.08f, 0.10f, 0.44f, 0.74f, rimTone = PostTone.ACCENT, shadow = true),
-                photo = PostPhotoArea(0.07f, 0.24f, 0.45f, 0.58f, corner = 0.03f, dim = 40, innerShadow = true, lightSpill = true),
+                cutout = CutoutBox(0.18f, 0.10f, 0.64f, 0.52f, rimTone = PostTone.ACCENT, shadow = true),
                 decor = listOf(
-                    DecorBox(DecorShape.PORTAL_FRAME_BREAKER, 0.07f, 0.24f, 0.45f, 0.58f, PostTone.ACCENT, layer = DecorLayer.FRONT_OF_PHOTO),
-                    DecorBox(DecorShape.BAR, 0.57f, 0.26f, 0.14f, 0.008f, PostTone.ACCENT)
+                    DecorBox(DecorShape.THERMAL_REALITY_STRIP, 0.05f, 0.08f, 0.90f, 0.56f, PostTone.ACCENT, panel = true),
+                    DecorBox(DecorShape.CARD, 0.06f, 0.66f, 0.88f, 0.22f, PostTone.DEEP, alpha = 238, panel = true),
+                    DecorBox(DecorShape.BAR, 0.06f, 0.66f, 0.88f, 0.008f, PostTone.ACCENT, panel = true)
                 ),
                 slots = listOf(
                     SlotBox(
+                        slot = PostSlots.WORD,
+                        x = 0.06f, y = 0.25f, w = 0.88f, h = 0.20f,
+                        size = 160f, font = PostFont.DISPLAY, tone = PostTone.DARK,
+                        centered = true, caps = true, drawnByDecor = true
+                    ),
+                    SlotBox(
                         slot = PostSlots.EYEBROW,
-                        x = 0.57f, y = 0.29f, w = 0.36f, h = 0.044f,
-                        size = 20f, font = PostFont.BOLD, tone = PostTone.ACCENT,
+                        x = 0.10f, y = 0.682f, w = 0.80f, h = 0.036f,
+                        size = 24f, font = PostFont.BOLD, tone = PostTone.ACCENT,
                         caps = true, fit = FitMode.FILL_WIDTH, tracking = 0.16f, maxLines = 1
                     ),
                     SlotBox(
                         slot = PostSlots.HEADLINE,
-                        x = 0.57f, y = 0.35f, w = 0.37f, h = 0.28f,
-                        size = 66f, font = PostFont.DISPLAY, tone = PostTone.TEXT,
-                        caps = true, fit = FitMode.FILL, anchor = VAnchor.TOP, leading = 0.96f
+                        x = 0.10f, y = 0.724f, w = 0.80f, h = 0.088f,
+                        size = 56f, font = PostFont.DISPLAY, tone = PostTone.TEXT,
+                        caps = true, fit = FitMode.FILL, anchor = VAnchor.CENTER, leading = 0.96f
                     ),
                     SlotBox(
                         slot = PostSlots.BODY,
-                        x = 0.57f, y = 0.65f, w = 0.36f, h = 0.16f,
-                        size = 24f, font = PostFont.REGULAR, tone = PostTone.MUTED,
-                        fit = FitMode.FILL, anchor = VAnchor.TOP, leading = 1.18f
+                        x = 0.10f, y = 0.818f, w = 0.80f, h = 0.058f,
+                        size = 30f, font = PostFont.REGULAR, tone = PostTone.MUTED,
+                        fit = FitMode.FILL, anchor = VAnchor.TOP, leading = 1.15f
                     )
                 )
             ),
@@ -1063,30 +1127,36 @@ internal val PhotoTemplates: List<PostTemplateSpec> = listOf(
                 backdrop = Backdrop.SPOT,
                 logoAnchor = LogoAnchor.TOP_RIGHT,
                 cutoutShowDefault = true,
-                cutout = CutoutBox(0.07f, 0.08f, 0.40f, 0.78f, rimTone = PostTone.ACCENT, shadow = true),
-                photo = PostPhotoArea(0.06f, 0.22f, 0.42f, 0.62f, corner = 0.03f, dim = 40, innerShadow = true, lightSpill = true),
+                cutout = CutoutBox(0.08f, 0.12f, 0.40f, 0.76f, rimTone = PostTone.ACCENT, shadow = true),
                 decor = listOf(
-                    DecorBox(DecorShape.PORTAL_FRAME_BREAKER, 0.06f, 0.22f, 0.42f, 0.62f, PostTone.ACCENT, layer = DecorLayer.FRONT_OF_PHOTO),
-                    DecorBox(DecorShape.BAR, 0.54f, 0.24f, 0.14f, 0.010f, PostTone.ACCENT)
+                    DecorBox(DecorShape.THERMAL_REALITY_STRIP, 0.04f, 0.09f, 0.48f, 0.80f, PostTone.ACCENT, panel = true),
+                    DecorBox(DecorShape.CARD, 0.55f, 0.15f, 0.40f, 0.70f, PostTone.DEEP, alpha = 238, panel = true),
+                    DecorBox(DecorShape.BAR, 0.55f, 0.15f, 0.40f, 0.009f, PostTone.ACCENT, panel = true)
                 ),
                 slots = listOf(
                     SlotBox(
+                        slot = PostSlots.WORD,
+                        x = 0.04f, y = 0.36f, w = 0.48f, h = 0.24f,
+                        size = 160f, font = PostFont.DISPLAY, tone = PostTone.DARK,
+                        centered = true, caps = true, drawnByDecor = true
+                    ),
+                    SlotBox(
                         slot = PostSlots.EYEBROW,
-                        x = 0.54f, y = 0.28f, w = 0.38f, h = 0.048f,
-                        size = 20f, font = PostFont.BOLD, tone = PostTone.ACCENT,
+                        x = 0.58f, y = 0.22f, w = 0.34f, h = 0.048f,
+                        size = 24f, font = PostFont.BOLD, tone = PostTone.ACCENT,
                         caps = true, fit = FitMode.FILL_WIDTH, tracking = 0.16f, maxLines = 1
                     ),
                     SlotBox(
                         slot = PostSlots.HEADLINE,
-                        x = 0.54f, y = 0.35f, w = 0.40f, h = 0.28f,
-                        size = 72f, font = PostFont.DISPLAY, tone = PostTone.TEXT,
-                        caps = true, fit = FitMode.FILL, anchor = VAnchor.TOP, leading = 0.96f
+                        x = 0.58f, y = 0.30f, w = 0.34f, h = 0.30f,
+                        size = 64f, font = PostFont.DISPLAY, tone = PostTone.TEXT,
+                        caps = true, fit = FitMode.FILL, anchor = VAnchor.CENTER, leading = 0.96f
                     ),
                     SlotBox(
                         slot = PostSlots.BODY,
-                        x = 0.54f, y = 0.65f, w = 0.38f, h = 0.16f,
-                        size = 25f, font = PostFont.REGULAR, tone = PostTone.MUTED,
-                        fit = FitMode.FILL, anchor = VAnchor.TOP, leading = 1.18f
+                        x = 0.58f, y = 0.64f, w = 0.34f, h = 0.16f,
+                        size = 30f, font = PostFont.REGULAR, tone = PostTone.MUTED,
+                        fit = FitMode.FILL, anchor = VAnchor.TOP, leading = 1.16f
                     )
                 )
             )
@@ -1214,22 +1284,22 @@ internal val PhotoTemplates: List<PostTemplateSpec> = listOf(
         )
     },
 
-    // 11. photo-magazine — Chromatic Lenticular Louvers ("Refracted Glass Typography")
+    // 11. photo-magazine (26/70) — Idea 10: Interlaced Photo & Word Venetian Slices ("Alternating Strip Weave")
     PostTemplateSpec(
         id = "photo-magazine",
-        name = "Chromatic Lenticular Louvers",
+        name = "Alternating Strip Weave",
         family = "Photo",
         slots = listOf(PostSlots.WORD, PostSlots.EYEBROW, PostSlots.HEADLINE, PostSlots.BODY),
         sample = mapOf(
-            PostSlots.WORD to "PRISM",
-            PostSlots.EYEBROW to "LENTICULAR OPTICS · ጥበብ",
-            PostSlots.HEADLINE to "Refracted light. Crystal focus.",
-            PostSlots.BODY to "18 cylindrical fluted glass louvers refract your photo with RGB prismatic dispersion around a clear center lens."
+            PostSlots.WORD to "INTERLOCK",
+            PostSlots.EYEBROW to "VENETIAN STRIP WEAVE · ጥበብ",
+            PostSlots.HEADLINE to "WHERE PHOTOGRAPHY AND WORDS WEAVE AS ONE.",
+            PostSlots.BODY to "Nine vertical Venetian slices interlace your photograph over and under a high-contrast typographic poster wall."
         ),
         looks = listOf(
-            TemplateLook("Crystal cyan", "#38BDF8", "#060B14", PostBase.DARK),
-            TemplateLook("Amber prism", "#F59E0B", "#0A0805", PostBase.DARK),
-            TemplateLook("Emerald glass", "#10B981", "#050E0B", PostBase.DARK),
+            TemplateLook("Venetian gold", "#F59E0B", "#070910", PostBase.DARK),
+            TemplateLook("Weave cyan", "#38BDF8", "#060B14", PostBase.DARK),
+            TemplateLook("Emerald loom", "#10B981", "#050E0B", PostBase.DARK),
             TemplateLook("Crimson editorial", "#F43F5E", "#0F060A", PostBase.DARK)
         )
     ) { size ->
@@ -1239,34 +1309,34 @@ internal val PhotoTemplates: List<PostTemplateSpec> = listOf(
                 backdrop = Backdrop.SPOT,
                 logoAnchor = LogoAnchor.TOP_RIGHT,
                 decor = listOf(
-                    DecorBox(DecorShape.CHROMATIC_LENTICULAR_LOUVERS, 0.06f, 0.23f, 0.88f, 0.42f, PostTone.ACCENT, panel = true)
+                    DecorBox(DecorShape.ALTERNATING_STRIP_WEAVE, 0.05f, 0.09f, 0.90f, 0.55f, PostTone.ACCENT, panel = true),
+                    DecorBox(DecorShape.CARD, 0.06f, 0.66f, 0.88f, 0.23f, PostTone.DEEP, alpha = 238, panel = true),
+                    DecorBox(DecorShape.BAR, 0.06f, 0.66f, 0.88f, 0.008f, PostTone.ACCENT, panel = true)
                 ),
                 slots = listOf(
                     SlotBox(
                         slot = PostSlots.WORD,
-                        x = 0.06f, y = 0.08f, w = 0.88f, h = 0.13f,
-                        size = 185f, font = PostFont.CONDENSED, tone = PostTone.LIGHT,
-                        centered = true, caps = true, fit = FitMode.FILL_WIDTH, anchor = VAnchor.CENTER,
-                        tracking = 0.06f, shadow = TextShadow(strength = 75, mode = ShadowMode.SOFT)
+                        x = 0.06f, y = 0.14f, w = 0.88f, h = 0.44f,
+                        size = 180f, font = PostFont.CONDENSED, tone = PostTone.LIGHT,
+                        centered = true, caps = true, drawnByDecor = true
                     ),
                     SlotBox(
                         slot = PostSlots.EYEBROW,
-                        x = 0.10f, y = 0.675f, w = 0.80f, h = 0.036f,
-                        size = 26f, font = PostFont.BOLD, tone = PostTone.ACCENT,
-                        centered = true, caps = true, fit = FitMode.FILL_WIDTH, tracking = 0.18f, maxLines = 1
+                        x = 0.10f, y = 0.684f, w = 0.80f, h = 0.036f,
+                        size = 24f, font = PostFont.BOLD, tone = PostTone.ACCENT,
+                        caps = true, fit = FitMode.FILL_WIDTH, tracking = 0.16f, maxLines = 1
                     ),
                     SlotBox(
                         slot = PostSlots.HEADLINE,
-                        x = 0.09f, y = 0.72f, w = 0.82f, h = 0.092f,
-                        size = 58f, font = PostFont.SERIF, tone = PostTone.LIGHT,
-                        centered = true, fit = FitMode.FILL, anchor = VAnchor.TOP, leading = 1.04f,
-                        shadow = TextShadow(strength = 80, mode = ShadowMode.SOFT)
+                        x = 0.10f, y = 0.726f, w = 0.80f, h = 0.088f,
+                        size = 56f, font = PostFont.DISPLAY, tone = PostTone.LIGHT,
+                        caps = true, fit = FitMode.FILL, anchor = VAnchor.CENTER, leading = 0.98f
                     ),
                     SlotBox(
                         slot = PostSlots.BODY,
-                        x = 0.12f, y = 0.82f, w = 0.76f, h = 0.056f,
-                        size = 34f, font = PostFont.REGULAR, tone = PostTone.LIGHT,
-                        centered = true, fit = FitMode.FILL, anchor = VAnchor.TOP, leading = 1.15f
+                        x = 0.10f, y = 0.820f, w = 0.80f, h = 0.058f,
+                        size = 30f, font = PostFont.REGULAR, tone = PostTone.LIGHT,
+                        fit = FitMode.FILL, anchor = VAnchor.TOP, leading = 1.15f
                     )
                 )
             ),
@@ -1275,34 +1345,34 @@ internal val PhotoTemplates: List<PostTemplateSpec> = listOf(
                 backdrop = Backdrop.SPOT,
                 logoAnchor = LogoAnchor.TOP_RIGHT,
                 decor = listOf(
-                    DecorBox(DecorShape.CHROMATIC_LENTICULAR_LOUVERS, 0.06f, 0.24f, 0.88f, 0.40f, PostTone.ACCENT, panel = true)
+                    DecorBox(DecorShape.ALTERNATING_STRIP_WEAVE, 0.05f, 0.08f, 0.90f, 0.56f, PostTone.ACCENT, panel = true),
+                    DecorBox(DecorShape.CARD, 0.06f, 0.66f, 0.88f, 0.22f, PostTone.DEEP, alpha = 238, panel = true),
+                    DecorBox(DecorShape.BAR, 0.06f, 0.66f, 0.88f, 0.008f, PostTone.ACCENT, panel = true)
                 ),
                 slots = listOf(
                     SlotBox(
                         slot = PostSlots.WORD,
-                        x = 0.06f, y = 0.07f, w = 0.88f, h = 0.15f,
-                        size = 190f, font = PostFont.CONDENSED, tone = PostTone.LIGHT,
-                        centered = true, caps = true, fit = FitMode.FILL_WIDTH, anchor = VAnchor.CENTER,
-                        tracking = 0.06f, shadow = TextShadow(strength = 75, mode = ShadowMode.SOFT)
+                        x = 0.06f, y = 0.12f, w = 0.88f, h = 0.46f,
+                        size = 180f, font = PostFont.CONDENSED, tone = PostTone.LIGHT,
+                        centered = true, caps = true, drawnByDecor = true
                     ),
                     SlotBox(
                         slot = PostSlots.EYEBROW,
-                        x = 0.12f, y = 0.66f, w = 0.76f, h = 0.038f,
-                        size = 26f, font = PostFont.BOLD, tone = PostTone.ACCENT,
-                        centered = true, caps = true, fit = FitMode.FILL_WIDTH, tracking = 0.18f, maxLines = 1
+                        x = 0.10f, y = 0.682f, w = 0.80f, h = 0.036f,
+                        size = 24f, font = PostFont.BOLD, tone = PostTone.ACCENT,
+                        caps = true, fit = FitMode.FILL_WIDTH, tracking = 0.16f, maxLines = 1
                     ),
                     SlotBox(
                         slot = PostSlots.HEADLINE,
-                        x = 0.10f, y = 0.708f, w = 0.80f, h = 0.098f,
-                        size = 56f, font = PostFont.SERIF, tone = PostTone.LIGHT,
-                        centered = true, fit = FitMode.FILL, anchor = VAnchor.TOP, leading = 1.04f,
-                        shadow = TextShadow(strength = 80, mode = ShadowMode.SOFT)
+                        x = 0.10f, y = 0.724f, w = 0.80f, h = 0.088f,
+                        size = 56f, font = PostFont.DISPLAY, tone = PostTone.LIGHT,
+                        caps = true, fit = FitMode.FILL, anchor = VAnchor.CENTER, leading = 0.98f
                     ),
                     SlotBox(
                         slot = PostSlots.BODY,
-                        x = 0.14f, y = 0.815f, w = 0.72f, h = 0.058f,
-                        size = 34f, font = PostFont.REGULAR, tone = PostTone.LIGHT,
-                        centered = true, fit = FitMode.FILL, anchor = VAnchor.TOP, leading = 1.15f
+                        x = 0.10f, y = 0.818f, w = 0.80f, h = 0.058f,
+                        size = 30f, font = PostFont.REGULAR, tone = PostTone.LIGHT,
+                        fit = FitMode.FILL, anchor = VAnchor.TOP, leading = 1.15f
                     )
                 )
             ),
@@ -1311,33 +1381,33 @@ internal val PhotoTemplates: List<PostTemplateSpec> = listOf(
                 backdrop = Backdrop.SPOT,
                 logoAnchor = LogoAnchor.TOP_RIGHT,
                 decor = listOf(
-                    DecorBox(DecorShape.CHROMATIC_LENTICULAR_LOUVERS, 0.05f, 0.12f, 0.49f, 0.74f, PostTone.ACCENT, panel = true)
+                    DecorBox(DecorShape.ALTERNATING_STRIP_WEAVE, 0.04f, 0.10f, 0.49f, 0.78f, PostTone.ACCENT, panel = true),
+                    DecorBox(DecorShape.CARD, 0.55f, 0.15f, 0.40f, 0.70f, PostTone.DEEP, alpha = 238, panel = true),
+                    DecorBox(DecorShape.BAR, 0.55f, 0.15f, 0.40f, 0.009f, PostTone.ACCENT, panel = true)
                 ),
                 slots = listOf(
                     SlotBox(
                         slot = PostSlots.WORD,
-                        x = 0.57f, y = 0.12f, w = 0.37f, h = 0.20f,
+                        x = 0.04f, y = 0.10f, w = 0.49f, h = 0.78f,
                         size = 180f, font = PostFont.CONDENSED, tone = PostTone.LIGHT,
-                        caps = true, fit = FitMode.FILL_WIDTH, anchor = VAnchor.CENTER,
-                        tracking = 0.06f, shadow = TextShadow(strength = 75, mode = ShadowMode.SOFT)
+                        centered = true, caps = true, drawnByDecor = true
                     ),
                     SlotBox(
                         slot = PostSlots.EYEBROW,
-                        x = 0.57f, y = 0.35f, w = 0.37f, h = 0.048f,
-                        size = 26f, font = PostFont.BOLD, tone = PostTone.ACCENT,
-                        caps = true, fit = FitMode.FILL_WIDTH, tracking = 0.18f, maxLines = 1
+                        x = 0.58f, y = 0.22f, w = 0.34f, h = 0.048f,
+                        size = 24f, font = PostFont.BOLD, tone = PostTone.ACCENT,
+                        caps = true, fit = FitMode.FILL_WIDTH, tracking = 0.16f, maxLines = 1
                     ),
                     SlotBox(
                         slot = PostSlots.HEADLINE,
-                        x = 0.57f, y = 0.42f, w = 0.37f, h = 0.22f,
-                        size = 58f, font = PostFont.SERIF, tone = PostTone.LIGHT,
-                        fit = FitMode.FILL, anchor = VAnchor.TOP, leading = 1.04f,
-                        shadow = TextShadow(strength = 80, mode = ShadowMode.SOFT)
+                        x = 0.58f, y = 0.30f, w = 0.34f, h = 0.30f,
+                        size = 62f, font = PostFont.DISPLAY, tone = PostTone.LIGHT,
+                        caps = true, fit = FitMode.FILL, anchor = VAnchor.CENTER, leading = 0.96f
                     ),
                     SlotBox(
                         slot = PostSlots.BODY,
-                        x = 0.57f, y = 0.66f, w = 0.37f, h = 0.18f,
-                        size = 34f, font = PostFont.REGULAR, tone = PostTone.LIGHT,
+                        x = 0.58f, y = 0.64f, w = 0.34f, h = 0.16f,
+                        size = 30f, font = PostFont.REGULAR, tone = PostTone.LIGHT,
                         fit = FitMode.FILL, anchor = VAnchor.TOP, leading = 1.15f
                     )
                 )

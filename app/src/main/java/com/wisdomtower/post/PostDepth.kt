@@ -96,7 +96,22 @@ object PostSafeArea {
                 DecorShape.DARKROOM_APERTURE,
                 DecorShape.KINETIC_SLICED_LOUVERS,
                 DecorShape.CONTACT_SHEET_FILM,
-                DecorShape.ECLIPSE_HALO_STAGE -> true
+                DecorShape.ECLIPSE_HALO_STAGE,
+                DecorShape.KNOCKOUT_PORTRAIT_TYPE,
+                DecorShape.TYPOGRAPHIC_FLOOR_SHADOW,
+                DecorShape.TYPOGRAPHIC_TWIN_SHADOW,
+                DecorShape.STROBE_ECHO_TRAIL,
+                DecorShape.ACCORDION_PLEAT_FOLD,
+                DecorShape.CYBERNETIC_SPLIT_MASK,
+                DecorShape.INFINITE_WORD_CORRIDOR,
+                DecorShape.ZERO_GRAVITY_GLASS_SHARDS,
+                DecorShape.THERMAL_REALITY_STRIP,
+                DecorShape.ALTERNATING_STRIP_WEAVE,
+                DecorShape.FLASHLIGHT_TEXT_CONE,
+                DecorShape.ASPHALT_PERSPECTIVE_CROSSWALK,
+                DecorShape.SONIC_BOOM_SHOCKWAVE,
+                DecorShape.FORENSIC_CALLOUT_SATELLITES,
+                DecorShape.CONTOUR_BENDING_WAVE_WORDS -> true
                 DecorShape.CARD -> !(d.x <= 0.02f && d.y <= 0.02f && d.w >= 0.96f && d.h >= 0.96f)
                 else -> false
             }

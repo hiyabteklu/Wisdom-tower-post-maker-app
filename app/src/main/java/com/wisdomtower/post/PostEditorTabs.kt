@@ -823,43 +823,16 @@ internal fun EditorTabs(
             "photo" -> {
                 val context = LocalContext.current
                 val slotCount = spec.photoSlotCount
-                var activeSlotPickerIdx by remember { mutableStateOf(0) }
-                val singleSlotPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
-                    if (uri != null) {
-                        val stored = PostStore.importPhoto(context, uri)
-                        if (stored != null) {
-                            onDoc(doc.withPhotoUriAt(activeSlotPickerIdx, stored).withSlotAdjust(activeSlotPickerIdx, PhotoSlotAdjust()))
-                        } else {
-                            Toast.makeText(context, "That file is not a readable image", Toast.LENGTH_LONG).show()
+                var editorBucketRequest by remember { mutableStateOf<PhotoBucketRequest?>(null) }
+
+                editorBucketRequest?.let { req ->
+                    PostBucketPickerSheet(
+                        request = req,
+                        onDismiss = { editorBucketRequest = null },
+                        onApplyUris = { uris ->
+                            onDoc(applyBucketSelectionToDoc(context, doc, req, uris))
                         }
-                    }
-                }
-                val multiPhotoPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris ->
-                    if (uris.isNotEmpty()) {
-                        var updated = doc
-                        val maxSlots = slotCount.coerceIn(1, 4)
-                        val emptyIndices = (0 until maxSlots).filter { updated.photoUriAt(it).isNullOrBlank() }
-                        val targetIndices = if (emptyIndices.size >= uris.size) {
-                            emptyIndices
-                        } else {
-                            for (i in 0 until maxSlots) {
-                                updated = updated.withPhotoUriAt(i, null).withSlotAdjust(i, PhotoSlotAdjust())
-                            }
-                            (0 until maxSlots).toList()
-                        }
-                        var assigned = 0
-                        for (u in uris) {
-                            if (assigned >= targetIndices.size) break
-                            val stored = PostStore.importPhoto(context, u)
-                            if (stored != null) {
-                                val slotIdx = targetIndices[assigned]
-                                updated = updated.withPhotoUriAt(slotIdx, stored).withSlotAdjust(slotIdx, PhotoSlotAdjust())
-                                assigned++
-                            }
-                        }
-                        if (assigned > 0) onDoc(updated)
-                        else Toast.makeText(context, "Could not import selected photo(s)", Toast.LENGTH_LONG).show()
-                    }
+                    )
                 }
 
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -871,7 +844,8 @@ internal fun EditorTabs(
                         listOf(
                             Triple("bg", "Bg photo", Icons.Outlined.Image),
                             Triple("window", if (slotCount > 0) "Frame photos ($slotCount)" else "Frame photos", Icons.Outlined.PhotoCamera),
-                            Triple("cutout", "Cut-out & Move", Icons.Outlined.Tune)
+                            Triple("cutout", "Cut-out & Move", Icons.Outlined.Tune),
+                            Triple("folders", "3 Folders", Icons.Outlined.AutoAwesome)
                         ).forEach { (id, label, icon) ->
                             CompactChip(
                                 label = label,
@@ -883,6 +857,8 @@ internal fun EditorTabs(
                     }
 
                     when (photoSub) {
+                        "folders" -> BrandPhotoBucketsPanel()
+
                         "bg" -> Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                             val bgBtnScroll = rememberScrollState()
                             Row(
@@ -1028,7 +1004,7 @@ internal fun EditorTabs(
                                             label = "Pick 1–$slotCount photos",
                                             icon = Icons.Outlined.PhotoCamera,
                                             primary = true,
-                                            onClick = { multiPhotoPicker.launch(arrayOf("image/*")) }
+                                            onClick = { editorBucketRequest = PhotoBucketRequest.MultiFrame(slotCount) }
                                         )
                                         if (anyLoaded) {
                                             CompactButton(
@@ -1120,8 +1096,7 @@ internal fun EditorTabs(
                                                     if (slotIdx == 0) {
                                                         onPickPhoto()
                                                     } else {
-                                                        activeSlotPickerIdx = slotIdx
-                                                        singleSlotPicker.launch(arrayOf("image/*"))
+                                                        editorBucketRequest = PhotoBucketRequest.SingleFrame(slotIdx)
                                                     }
                                                 }
                                             )

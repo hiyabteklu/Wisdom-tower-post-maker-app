@@ -223,23 +223,18 @@ fun PostApp() {
             else Toast.makeText(context, "That file is not a readable image", Toast.LENGTH_LONG).show()
         }
     }
-    val backgroundPhotoPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
-        if (uri != null) {
-            val stored = PostStore.importPhoto(context, uri)
-            if (stored != null) updateDoc(doc.copy(backgroundPhotoUri = stored, backgroundPhotoOpacity = 1f))
-            else Toast.makeText(context, "That file is not a readable image", Toast.LENGTH_LONG).show()
-        }
-    }
-
-    val photoPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
-        if (uri != null) {
-            val stored = PostStore.importPhoto(context, uri)
-            if (stored != null) updateDoc(doc.copy(photoUri = stored, photoZoom = 1f, photoFocusX = 0.5f, photoFocusY = 0.5f))
-            else Toast.makeText(context, "That file is not a readable image", Toast.LENGTH_LONG).show()
-        }
-    }
+    var appBucketRequest by remember { mutableStateOf<PhotoBucketRequest?>(null) }
 
     PostTheme {
+        appBucketRequest?.let { req ->
+            PostBucketPickerSheet(
+                request = req,
+                onDismiss = { appBucketRequest = null },
+                onApplyUris = { uris ->
+                    updateDoc(applyBucketSelectionToDoc(context, doc, req, uris))
+                }
+            )
+        }
         Column(Modifier.fillMaxSize().background(PostPalette.Ink)) {
             Box(Modifier.weight(1f).fillMaxWidth()) {
                 AnimatedContent(
@@ -359,8 +354,8 @@ fun PostApp() {
                                 brand = brand,
                                 library = library,
                                 onBrand = { brand = it },
-                                onPickPhoto = { photoPicker.launch(arrayOf("image/*")) },
-                                onPickBackgroundPhoto = { backgroundPhotoPicker.launch(arrayOf("image/*")) },
+                                onPickPhoto = { appBucketRequest = PhotoBucketRequest.SingleFrame(0) },
+                                onPickBackgroundPhoto = { appBucketRequest = PhotoBucketRequest.Background },
                                 onPickLogo = { logoPicker.launch(arrayOf("image/*")) },
                                 onOpenBrand = { screen = "brand" },
                                 edited = PostDrafts.isEdited(doc),

@@ -21,6 +21,11 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+
 /**
  * The engine controls of the studio (REDESIGN_PLAN.md section 4): photo frames, gradient blends and grain,
  * a cut-out subject with words behind it, and moving words and the subject on the preview.
@@ -37,22 +42,16 @@ fun EngineControls(
     onMove: (Boolean) -> Unit
 ) {
     val context = LocalContext.current
-    val picker = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
-        if (uri != null) {
-            val saved = PostEngine.importCutout(context, uri)
-            if (saved == null) {
-                Toast.makeText(context, "That picture could not be read.", Toast.LENGTH_LONG).show()
-            } else {
-                if (!PostEngine.hasTransparency(saved)) {
-                    Toast.makeText(
-                        context,
-                        "This picture has a solid background. Use a PNG with the background already removed.",
-                        Toast.LENGTH_LONG
-                    ).show()
-                }
-                onDoc(doc.copy(cutoutUri = saved, cutoutScale = 1f, cutoutX = 0.5f, cutoutY = 0.94f))
+    var showCutoutBucket by remember { mutableStateOf(false) }
+
+    if (showCutoutBucket) {
+        PostBucketPickerSheet(
+            request = PhotoBucketRequest.Cutout,
+            onDismiss = { showCutoutBucket = false },
+            onApplyUris = { uris ->
+                onDoc(applyBucketSelectionToDoc(context, doc, PhotoBucketRequest.Cutout, uris))
             }
-        }
+        )
     }
 
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -104,7 +103,7 @@ fun EngineControls(
             fontSize = 12.sp
         )
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            OutlinedButton(onClick = { picker.launch("image/*") }) {
+            OutlinedButton(onClick = { showCutoutBucket = true }) {
                 Text(if (doc.cutoutUri == null) "Add cut-out PNG" else "Change cut-out", fontSize = 13.sp)
             }
             if (doc.cutoutUri != null) {

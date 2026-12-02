@@ -288,6 +288,7 @@ fun PostBrandScreen(
                     Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 12.dp),
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
+                    FilterChip(selected = tab == "photos", onClick = { tab = "photos" }, label = { Text("Brand photos (3 Folders)", fontWeight = FontWeight.Bold) })
                     FilterChip(selected = tab == "icons", onClick = { tab = "icons" }, label = { Text("Social icons", fontWeight = FontWeight.Bold) })
                     FilterChip(selected = tab == "logo", onClick = { tab = "logo" }, label = { Text("Logo", fontWeight = FontWeight.Bold) })
                     FilterChip(selected = tab == "colors", onClick = { tab = "colors" }, label = { Text("Colors", fontWeight = FontWeight.Bold) })
@@ -303,6 +304,8 @@ fun PostBrandScreen(
                     verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     when (tab) {
+                        "photos" -> BrandPhotoBucketsPanel()
+
                         "icons" -> {
                             PostSmallLabel("9:16 Story / Reels footer & logo position")
                             Row(
